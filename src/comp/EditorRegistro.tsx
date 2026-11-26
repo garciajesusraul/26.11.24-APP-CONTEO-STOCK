@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { obtenerRegistro, actualizarRegistro, borrarRegistro } from '../lib/api';
 import { subirFoto, borrarFotoStorage } from '../lib/fotos';
+import { SUPABASE_URL } from '../lib/supabase';
 import type { Registro } from '../lib/tipos';
 
 export interface EditorRegistroProps {
@@ -310,7 +311,7 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
               {(registro.fotos ?? []).map((f, idx) => (
                 <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#F5F6F8] dark:bg-[#1E2126]">
                   <img
-                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`}
+                    src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`}
                     alt=""
                     className="w-full h-full object-cover"
                   />

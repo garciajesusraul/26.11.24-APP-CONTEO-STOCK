@@ -1,4 +1,5 @@
 import type { Registro } from './tipos';
+import { SUPABASE_URL } from './supabase';
 import { soloFecha, soloHora, ubicacionTexto } from './texto';
 
 export interface FilaExcel {
@@ -94,7 +95,7 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
 
     const path = f._fotosPaths[0];
     if (path) {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
+      const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
       try {
         const resp = await fetch(url);
         const ab = await resp.arrayBuffer();
@@ -128,7 +129,7 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
       const row = ws2.addRow([f.codigo, f.usuario, f.fecha, idx + 1, '', p]);
       row.height = 60;
       try {
-        const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${p}`;
+        const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${p}`;
         const resp = await fetch(url);
         const ab = await resp.arrayBuffer();
         const imageId = wb.addImage({

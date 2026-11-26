@@ -10,6 +10,7 @@ import {
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
 import { claveCodigo } from '../lib/texto';
+import { SUPABASE_URL } from '../lib/supabase';
 import { Selector } from '../comp/Selector';
 import { TecladoAlfa } from '../comp/TecladoAlfa';
 import { TecladoNum } from '../comp/TecladoNum';
@@ -667,7 +668,7 @@ export default function Carga() {
                   onClick={() => abrirVisor(i)}
                 >
                   <img
-                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${path}`}
+                    src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${path}`}
                     alt=""
                     className="w-full h-full object-cover"
                   />

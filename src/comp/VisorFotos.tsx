@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { SUPABASE_URL } from '../lib/supabase';
 
 export interface VisorFotosProps {
   fotos: Array<{ id: string; storage_path: string; orden: number }>;
@@ -27,7 +28,7 @@ export function VisorFotos({ fotos, indice, onCambioIndice, onBorrar, ancho = 20
   return (
     <div className={`visor relative w-[${ancho}px] h-[${alto}px] rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126]`}>
       <img
-        src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${foto.storage_path}`}
+        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto.storage_path}`}
         alt=""
         className="w-full h-full object-cover"
         loading="lazy"

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, SUPABASE_URL } from './supabase';
 
 let canvasCache: HTMLCanvasElement | null = null;
 let ctxCache: CanvasRenderingContext2D | null = null;
@@ -43,7 +43,7 @@ export async function comprimirImagen(file: File, maxAncho = 1280, calidad = 0.7
 }
 
 export function urlFoto(path: string): string {
-  return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
 }
 
 export async function subirFoto(registroId: string, archivo: File, orden: number): Promise<string> {

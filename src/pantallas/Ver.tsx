@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { listarRegistros } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { ubicacionTexto } from '../lib/texto';
+import { SUPABASE_URL } from '../lib/supabase';
 import { EditorRegistro } from '../comp/EditorRegistro';
 import type { Registro } from '../lib/tipos';
 
@@ -196,7 +197,7 @@ export default function Ver({ onVolver }: { onVolver: () => void }) {
                       <td className="p-3">
                         {foto1 ? (
                           <img
-                            src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
+                            src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
                             alt=""
                             className="w-10 h-10 rounded-lg object-cover border border-[#2C3138] dark:border-[#3A3F46]"
                           />
@@ -262,7 +263,7 @@ export default function Ver({ onVolver }: { onVolver: () => void }) {
                   <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-[#CBD5E1] dark:border-[#3A3F46]">
                     {(r.fotos ?? [])[0] ? (
                       <img
-                        src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${(r.fotos ?? [])[0].storage_path}`}
+                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${(r.fotos ?? [])[0].storage_path}`}
                         alt=""
                         className="w-full h-full object-cover"
                       />

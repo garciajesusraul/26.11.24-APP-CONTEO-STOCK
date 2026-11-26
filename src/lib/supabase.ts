@@ -1,10 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Claves directas. La publishable key es pública por diseño
+// (se envía al navegador de todos modos). La protección real
+// la hacen las políticas RLS de Supabase.
+const supabaseUrl = 'https://uwsrekhbcpccutipuwiz.supabase.co';
+const supabaseAnonKey = 'sb_publishable_g7X-YgQ5ft30MqJwM5MK8w_sIzwlsU2';
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  // No lanzar aquí para no romper el build; se lanza al usarlo.
-}
+export const SUPABASE_URL = supabaseUrl;
 
-export const supabase: SupabaseClient = createClient(supabaseUrl!, supabaseAnonKey!);
+export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);

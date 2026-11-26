@@ -1,0 +1,247 @@
+/* ────────────────────────────────────────────
+   26.11 APP CONTEO STOCK — Estilos globales
+   ──────────────────────────────────────────── */
+
+:root {
+  --escala: 1;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  font-size: calc(16px * var(--escala));
+  touch-action: manipulation;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.4;
+  min-height: 100dvh;
+}
+
+/* ───── Tema claro / oscuro ───── */
+[data-tema='claro'] {
+  --fondo: #F5F6F8;
+  --tarjeta: #FFFFFF;
+  --texto: #1A1A1A;
+  --texto-sec: #6B7280;
+  --borde: #CBD5E1;
+  --primario: #1565C0;
+  --primario-claro: #90CAF9;
+  --exito: #2E7D32;
+  --exito-claro: #C8E6C9;
+  --peligro: #DC2626;
+  --peligro-claro: #FEE2E2;
+  --aviso: #F59E0B;
+  --aviso-claro: #FFF7E6;
+}
+
+[data-tema='oscuro'] {
+  --fondo: #121417;
+  --tarjeta: #1E2126;
+  --texto: #F2F3F5;
+  --texto-sec: #9CA3AF;
+  --borde: #3A3F46;
+  --primario: #4C9AFF;
+  --primario-claro: #90CAF9;
+  --exito: #4CAF50;
+  --exito-claro: #1B5E20;
+  --peligro: #FCA5A5;
+  --peligro-claro: #3A1F1F;
+  --aviso: #FBBF24;
+  --aviso-claro: #452A0A;
+}
+
+/* ───── Utilidades ───── */
+.flex-1 { flex: 1; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mr-auto { margin-right: auto; }
+.ml-auto { margin-left: auto; }
+
+.p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+
+.pt-1 { padding-top: 0.25rem; }
+.pt-2 { padding-top: 0.5rem; }
+.pt-3 { padding-top: 0.75rem; }
+.pt-4 { padding-top: 1rem; }
+.pb-1 { padding-bottom: 0.25rem; }
+.pb-3 { padding-bottom: 0.75rem; }
+.pb-4 { padding-bottom: 1rem; }
+
+.w-full { width: 100%; }
+.h-10 { height: 2.5rem; }
+.h-12 { height: 3rem; }
+.h-14 { height: 3.5rem; }
+.h-16 { height: 4rem; }
+.h-20 { height: 5rem; }
+.h-24 { height: 6rem; }
+.min-h-screen { min-height: 100dvh; }
+
+.rounded { border-radius: 0.5rem; }
+.rounded-lg { border-radius: 0.75rem; }
+.rounded-xl { border-radius: 1rem; }
+.rounded-2xl { border-radius: 1.5rem; }
+.rounded-full { border-radius: 9999px; }
+
+.border { border-width: 1px; }
+.border-t { border-top-width: 1px; }
+.border-b { border-bottom-width: 1px; }
+
+.text-xs { font-size: 0.75rem; }
+.text-sm { font-size: 0.875rem; }
+.text-lg { font-size: 1.125rem; }
+.text-xl { font-size: 1.25rem; }
+.text-2xl { font-size: 1.5rem; }
+.text-3xl { font-size: 1.875rem; }
+.text-4xl { font-size: 2.25rem; }
+
+.font-medium { font-weight: 500; }
+.font-bold { font-weight: 700; }
+
+.leading-none { line-height: 1; }
+
+.overflow-hidden { overflow: hidden; }
+.overflow-y-auto { overflow-y: auto; }
+.overflow-x-auto { overflow-x: auto; }
+
+.fixed { position: fixed; }
+.absolute { position: absolute; }
+.relative { position: relative; }
+.sticky { position: sticky; }
+
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.top-1 { top: 0.25rem; }
+.bottom-1 { bottom: 0.25rem; }
+.left-1 { left: 0.25rem; }
+.right-1 { right: 0.25rem; }
+.top-0 { top: 0; }
+.bottom-0 { bottom: 0; }
+.left-0 { left: 0; }
+.right-0 { right: 0; }
+
+.translate-x-1 { transform: translatex(0.25rem); }
+.translate-x-6 { transform: translatex(1.5rem); }
+.-translate-x-1\/2 { left: 50%; transform: translatex(-50%); }
+
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.grid { display: grid; }
+
+.z-10 { z-index: 10; }
+.z-20 { z-index: 20; }
+.z-50 { z-index: 50; }
+
+.opacity-90 { opacity: 0.9; }
+.opacity-50 { opacity: 0.5; }
+.opacity-0 { opacity: 0; }
+
+.cursor-pointer { cursor: pointer; }
+.cursor-not-allowed { cursor: not-allowed; }
+.pointer-events-none { pointer-events: none; }
+.pointer-events-auto { pointer-events: auto; }
+
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.mx-auto { margin-left: auto; margin-right: auto; }
+
+/* ───── Colores semánticos ───── */
+.bg-white { background-color: #FFFFFF; }
+.bg-[#F5F6F8] { background-color: #F5F6F8; }
+.bg-[#121417] { background-color: #121417; }
+.bg-[#1E2126] { background-color: #1E2126; }
+.bg-[#2C3138] { background-color: #2C3138; }
+.bg-[#3A3F46] { background-color: #3A3F46; }
+.bg-[#E5E7EB] { background-color: #E5E7EB; }
+.bg-[#FEE2E2] { background-color: #FEE2E2; }
+.bg-[#FFF7E6] { background-color: #FFF7E6; }
+
+.text-[#1A1A1A] { color: #1A1A1A; }
+.text-[#F2F3F5] { color: #F2F3F5; }
+.text-[#6B7280] { color: #6B7280; }
+.text-[#9CA3AF] { color: #9CA3AF; }
+.text-[#1565C0] { color: #1565C0; }
+.text-[#4C9AFF] { color: #4C9AFF; }
+.text-[#2E7D32] { color: #2E7D32; }
+.text-[#1B5E20] { color: #1B5E20; }
+.text-[#DC2626] { color: #DC2626; }
+.text-[#FCA5A5] { color: #FCA5A5; }
+.text-[#F59E0B] { color: #F59E0B; }
+.text-[#92400E] { color: #92400E; }
+
+.border-[#CBD5E1] { border-color: #CBD5E1; }
+.border-[#2C3138] { border-color: #2C3138; }
+.border-[#3A3F46] { border-color: #3A3F46; }
+.border-[#1565C0] { border-color: #1565C0; }
+.border-[#4C9AFF] { border-color: #4C9AFF; }
+.border-transparent { border-color: transparent; }
+
+/* ───── Componentes ───── */
+.selector-btn { appearance: none; cursor: pointer; }
+.opciones { max-height: 16rem; }
+
+.teclado-alfa { touch-action: manipulation; }
+.teclado-panel { max-height: 90dvh; }
+
+.teclado-num { touch-action: manipulation; }
+
+.grilla { touch-action: manipulation; }
+
+.tecla-numero { touch-action: manipulation; }
+
+.tarjeta { touch-action: manipulation; }
+
+/* Scrollbar fina */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #9CA3AF; border-radius: 4px; }
+[data-tema='oscuro'] ::-webkit-scrollbar-thumb { background: #4B5563; }
+
+/* Animación barra de progreso del botón guardar */
+@keyframes barra-infinito {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.animate-\\[2s_barra_infinito_linear\\] {
+  animation: barra-infinito 2s linear infinite;
+}
+
+/* Evitar zoom en doble toque en iOS */
+button, input, textarea, select {
+  touch-action: manipulation;
+}

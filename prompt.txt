@@ -1,0 +1,422 @@
+Quiero hacer una aplicacion que sirva para hacer stockeo (conteo, registro de stock, fotos de los articulos), la aplicacion tendra las siguientes pantallas=
+1) La que adjunte, que se usara para registrar el stock
+2) La que se puede revisar lo guardado (y editarlo si fuera necesario), cuando se toca "VER" se termina ahi. 
+
+Te voy a dar la orden de orquestar el programa, xq despues le pedire a otra IA que construya (vos seras la orquestadora y otra consytruira y luego vos seras la que revisara lo que hizo la otra ia). 
+
+Otro tema, que la fuente no sea tan chica que no se pueda leer claramente.
+
+una aclaracion previa a todo lo que se vera= el eje de la base de datos seran los articulos, todo gira en base a ellos, los articulos normalmente son en formato "5digitos-5digitos", por ejemplo 90915-yzzd2. Algunos pueden tener mas, por ejemplo invento uno 45632-45689-CO. Los articulos pueden tener mezcla de nros y letras. Hay articulos que son alternativos entonces pueden ser diferentes, incluso a que su codigo sea "DISCOS DE FRENO GARAGE". Lo muy importante es que cada registro de stock debe estar asociado a un codigo, si el articulo no tiene codigo, o sea, si el cuadro donde iria el codigo se deja vacio, entonces se nombrara como "articulo vacio 001" y asi el proximo sera 002 y sucecivamente ira incrementando. 
+
+
+_Aca desplegable usuaruio= Ahi va a haber un desplegable donde se va a poder elegir un usuario. Los usuarios seran= Marco, Martín, Nicolás, Raúl, y "Agregar usuario" (que servira para agregar mas si se necesITA)
+
+_(UNA ACLARACION PREVIA A LO QUE VIENE, EL DEPOSITO SE MANEJA DE LA SIGUIENTE FORMA, ESTA EL SECTOR, LUEGO LAS COLUMNAS, LUEGO SE INDICA QUE FILA Y LUEGO (OPCIONAL) SE INDICA SI IZQUIERDA CENTRO O DERECHA)
+
+. SECTOR= HAY DESDE "SECTOR A" HASTA "SECTOR E (CLIPS)" Y UNO ESPECIAL "SECTOR ESCOBILLAS". Es desplegable, se elige desplegando. Es obligatorio elegir una opcion, no se puede guardar sin elegir (que lo avise con un cartel si se trata de hacer sin elegir, y que la zona no elegida se ponga en rojo para indicar que esa zona no se eligio).
+
+. COLUMNA= DE LA 0 (CERO INCLUIDO) A LA 8. Es desplegable, se elige desplegando.Es obligatorio elegir una opcion, no se puede guardar sin elegir (que lo avise con un cartel si se trata de hacer sin elegir, y que la zona no elegida se ponga en rojo para indicar que esa zona no se eligio).
+
+. FILA= DESDEE LA 1 HASTA LA 7. Es desplegable, se elige desplegando.Es obligatorio elegir una opcion, no se puede guardar sin elegir (que lo avise con un cartel si se trata de hacer sin elegir, y que la zona no elegida se ponga en rojo para indicar que esa zona no se eligio).
+
+. i, c, d= es la fila dividida en 3 lados, izquierdo, centro o derecho. Estos 3 botones no son desplegables, se elige uno de los 3, pero no es obligatorio elegir, si no se elige no pasa nada.
+
+. ACLARACION= SECTOR ESCOBILLAS NO TIENE COLUMNAS NI FILAS, SOLO IZQUIRDA CENTRO Y DERECHA. "SECTOR E (CLIPS)" FUNCIONA DISTINTO, VA DESDE E1-1 HASTA E1-10, LUEGO E2-1 HASTA E2-10 Y ASI SUCECIVAMENTE LLEGANDO AL E12-1 HASTA EL E12-10. oSEA QUE  EL SECTOR "E" TIENE 12 FILAS QUE VAN DESCE EL CASILLERO 1 AL 10
+
+. despues estan dos triangulos a modos de flecha que servira para avanzar en las filas, el que apunta a la izquierda disminuya el numero de fila y el que apunta a la derecha aumenta la fila. (por ejemplo, si esta elejida la "FILA 3" y toco, puedo bajar a fila 2 o irme a fila 3. A su vez, el boton que tiene el nombre "FILA 1" tb es desplegable, asi que se podra elegir tb desplegando.
+
+_ Sacar Foto: cuando se toca, se accede a la camara  del celular para poder sacar foto y que esta quede guardada en la base de datos del articulo junto al articulo. Se pueden sacar mas de una foto para el mismo articulo tocando un boton de mas. Una vez que termine de sacar fotos, tocando un boton de "GUARDAR" se podra guardar la foto. Tb estara la opcion de eliminar la fotoq ue saque si no me gusto, y volverrla a sacar. Si el articulo ya tiene fotos y toco este boton de nuevo, entonces las fotos que saque seran agregadas a las que saque. 
+
+_  (FOTO)= si se saco una foto, se ve la primer foto que se saco, y con un boton dentro del marco se podra pasar de una foto a la siguiente (si es que el articulo tiene varias.
+
+_ el cuadro que dice "90915-yzzd2" ese debe estar vacio y no debe aceptar guiones (yo le puse uno pero no va). puede aceptar espacios si lo  que se escribe es texto, pero si son articulos no debe permitir espacios (por ejemplo90915 yzzd2" no debe eprmitir). Para ingresar informacion se tocara el espacio vacio y luego al tocar boton de teclado alfanumerico, lo lleva a un teclado alfanumerico propio de la app (que tendra arriba los numeros y despues de la A a la Z), el mismo debe ser en formato 9:16 (o sea, mas alto que ancho). 
+
+- el cuadro cantidad= es la cantidad de articulos que quiero registrar.  Debe estar vacio. Se ingresa la cantidad de dos formas, o usando las flechas que aumentaran o disminuiran, o al tocar el cuadro se despliega un cuadro donde habra los numeros del 1 al 50 (este cuadro ocupara toda la pantalla o casi toda, que se vean bien los numeros).  Llenar este cuadro es obligaorio.
+
+_ boton abc123, es el teclado afanumerico del que te hable recien.
+
+_ (ACA LA DESCRIPCION AUTOMATICA) = EL PROGRAMA, DE MANERA AUTOMATICA, AL ESTAR CARGADO MANUALMENTE, TOMARA ESE NUMERO DE ARTICULO Y BUSCARA EN UNA BASE DE DATOS (ES UN GOOGLE SHEET) Y DE AHI ME TRAERA EL NOMBRE DEL ARTICULO. POR EJEMPLO, SI EL ARTVCULO ES 90915YZZD2  ME TRAERA A ESE CUADRO "FILTRO DE ACEITE"
+
+_ (ACA LA DESCRIPCION A MANO)= SERA UN ESPOCIO NO OBLIGATORIO  de escritura libre, al tocar dentro se abrira el teclado que usa el celular (el de la app no). 
+
+_ Boton de Guardar: Guarda el registro que se hizo, comprobando que este todo en condiciones antes, sino, avisa. lo que este vacio y no puede estar vacio, se pinta de color rojo o naranja pastel para indicar que esa parte falta. 
+
+_ VER= Si al tocar el boton, hay algo cargado en la pantalla, un cartel preguntara si quiere guardar, o no, lo que esta escrito en la pantalla, antes de ir al registro. Al tocar aca  se puede ver lo registrado hasta el momento, toda ese registro de articulos (acordate que debe ser en formato .9:16 ), con todo lo cargado (fotos inclusive). 
+
+_ SIG=Si al tocar el boton, hay algo cargado en la pantalla, un cartel preguntara si antes de avanzar quiere guardar, o no, lo que esta escrito en la pantalla. Si esta guardado o descartado, lo que hace este boton es dejarme las opciones a rellenar listas para cargar otra pieza.
+
+Otra cosa, si al ingresar el articulo detecta que ya se cargo, avisa con un cartel (debe dar la informacion de donde se encuentra el que se encargo previamente, y demas datos se ese anterior registro), dando la opcion de cambiar la cantidad si se quiere (por ejemplo, agregar uno mas a lo que estaba).
+
+nO QUIERO QUE SEA EN EL CELULAR DONDE SE TRABAJA QUE QUEDE TODO GUARDADO, SINO ONLINE (SUPABASE SERA), XQ QUIERO QUE VARIOS PUEDAN USAR LA APP Y QUE TODO QUEDE REEGSITRADO Y SINCRONIZADO AL MOMENTO (ELLOS PUEDEN VER LO QUE CARGUE, SI ALGO QUE CARGARON ELLOS ESTA DUPLICADO, ME AVISA A MI, ETC), POR ESO LOS USUARIOS, CADA USUARIO SERA UN NUEVO DISPOISIIVO. cREO QUE HABRA 4 PERSONAS O 5 TRABAJANDO A LA VEZ. 
+
+LAS FOTOS QUEDARAN guardadas en tamaño reducido, asi no ocupan mucho espacio. 
+
+
+Alguna duda? Sugerencias?
+---------------------------
+REPSUESTA DE DEEPSEEEK
+
+Miré la imagen (el bosquejo de la pantalla), el archivo `prompt.txt` y la foto del teclado numérico. Te resumo lo que entendí y después te hago las preguntas importantes.
+
+## Lo que entendí
+
+Es una app para contar stock (mercadería). Tiene 2 pantallas:
+
+1. **Cargar** (la del dibujo): usuario, ubicación (sector / columna / fila / I-C-D), foto, código del artículo, cantidad, descripción automática y descripción a mano. Botones GUARDAR, VER y SIG.
+2. **Ver**: la lista de todo lo cargado hasta el momento, con fotos, y se puede editar.
+
+Y hay unas cuantas ventanas que aparecen encima (no son pantallas nuevas, son carteles): el teclado propio, la grilla de números del 1 al 50, el aviso de artículo repetido, y el visor de fotos.
+
+## Mi propuesta de cómo armarlo (simple)
+
+Una **app web para celular**: se abre con el navegador (Chrome), se puede "instalar" en la pantalla de inicio como si fuera una app, y funciona **sin internet**. Las fotos se achican solas (así no llenan la memoria del celular) y hay un botón para **exportar todo a Excel** y bajar las fotos.
+
+Eso es lo más barato y lo más rápido. La contra: los datos viven en el celular donde se cargan.
+
+## Dudas que necesito que me confirmes
+
+**1. Sector E (Clips).** Entendí que va E1-1 hasta E1-10, después E2-1 a E2-10, hasta E12-10. O sea: **fila del 1 al 12** y **casillero del 1 al 10**. En ese sector, ¿el desplegable "Columna" se reemplaza por "Casillero 1 al 10"? ¿Y ahí no se usa el 0 al 8?
+
+**2. Sector Escobillas.** Entendí que **solo** tiene I / C / D. ¿Se esconden los desplegables de Columna y Fila cuando elegís Escobillas, o quedan en pantalla pero desactivados (grises)?
+
+**3. Cantidad.** ¿El máximo es 50, o se puede poner más? Mi idea: la grilla muestra 1 al 50 y abajo un botón "más" para seguir subiendo de a uno con las flechas.
+
+**4. Artículo repetido.** Cuando avisa que ya está cargado, ¿qué querés que ofrezca? Mi propuesta:
+- Opción A: sumar la cantidad al registro que ya existe
+- Opción B: cargarlo como registro nuevo aparte (por si está en dos lugares)
+- Opción C: cancelar
+
+**5. Código vacío.** Entendí que si dejás el código vacío se llama "ARTÍCULO VACÍO 001", después 002, y así. ¿Ese número **nunca se reinicia** (aunque borres registros)? ¿Y va siempre con mayúsculas?
+
+**6. El Google Sheet.** Para que la descripción salga sola, necesito el **link publicado** de la hoja (Archivo → Compartir → Publicar en la web). ¿Me lo pasás? ¿Los códigos en la hoja tienen guión (90915-YZZD2)? Porque la app va a comparar sin guiones y sin espacios, en mayúsculas.
+
+**7. Pantalla VER.** ¿Se puede **borrar** un registro? ¿Se puede **cambiar la ubicación** de uno ya guardado? ¿Querés un **buscador** por código?
+
+**8. ¿Un celular para todos o cada uno el suyo?** Esto cambia bastante el laburo. Si cada uno usa su celular y después hay que juntar todo, la app sola no alcanza: hace falta una base en internet.
+
+**9. Ojo con el 9:16.** Ningún celular es exactamente 9:16. Lo que sí puedo garantizar es que esté **pensado para pantalla parada (vertical)**, con letra grande (mínimo 18 a 20 puntos) y que se adapte al tamaño de cada celular.
+
+## Sugerencias mías
+
+- **Lector de código de barras**: con la cámara, apuntás y carga el código solo. Ahorra muchísimo tiempo.
+- **Mantener la ubicación y el usuario al tocar SIG**: si estás contando en Columna 3 Fila 5, al tocar SIG que se quede ahí y solo se borren código, cantidad, descripciones y fotos. Si no, tenés que elegir la ubicación 200 veces.
+- **Comprimir las fotos** (que pesen poco) y **exportar todo a Excel** al final del día, como respaldo.
+- **Un cartel de "¿seguro?" antes de borrar** algo.
+
+## La pregunta más importante
+
+¿Dónde querés que se guarden los datos?
+
+Opción 1) En el celular, sin internet. Simple, barato, arranca ya. Pero cada celular tiene su propia lista y hay que exportar a Excel para juntar.
+Opción 2) En internet, todos los usuarios ven y cargan la misma lista en el momento. Necesita internet en el depósito y una base online (tiene un costo chico o gratis al principio).
+Opción 3) En el celular, pero con un botón para subir todo a un Google Sheet al final del día (mezcla de las dos, más laburo de armado).
+
+Decime el número y con eso armo el documento de especificación para que la otra IA construya.
+
+---------------------------------------
+MI RESPUESTA= 
+
+LAS FOTOS QUEDARAN guardadas en tamaño reducido, asi no ocupan mucho espacio. 
+
+nO QUIERO QUE SEA EN EL CELULAR DONDE SE TRABAJA QUE QUEDE TODO GUARDADO, SINO ONLINE (SUPABASE SERA), XQ QUIERO QUE VARIOS PUEDAN USAR LA APP Y QUE TODO QUEDE REEGSITRADO Y SINCRONIZADO AL MOMENTO (ELLOS PUEDEN VER LO QUE CARGUE, SI ALGO QUE CARGARON ELLOS ESTA DUPLICADO, ME AVISA A MI, ETC), POR ESO LOS USUARIOS, CADA USUARIO SERA UN NUEVO DISPOISIIVO. cREO QUE HABRA 4 PERSONAS O 5 TRABAJANDO A LA VEZ. 
+
+Dudas que necesito que te confirmo= 
+1. el desplegable "Columna" se reemplaza por "Casillero 1 al 10"
+2. quedan desactivadas
+3.  la grilla muestra 1 al 50 y abajo un botón "más" que mostratra una grilla hasta el 100
+4. opcion a
+5. exacto como dices
+6. el codigo del sheet es https://docs.google.com/spreadsheets/d/e/2PACX-1vQlcaOSnbnWlY_UPLuJhNndBcPJACLqnGn2-DQzLP2FCexRxiwOWrl2pZ3BUk373ii14nl2mQYylzqq/pubhtml?gid=1857939394&single=true
+7. quiero todo lo que dijiste, muy buenas ideas. 
+8. CADA UNO SU CELU, YA TE EXPLIQUE QUE SER ONLINE (USARE EN ESTE PROYECTO gITH, sUPABASE Y CLAUDFLARE)
+9. OK, QUE SEA LO MAS RESPONSIVE POSIBLE
+
+ME GUSTARON TUS IDEAS, HAZLO=
+
+_Mantener la ubicación y el usuario al tocar SIG
+_ Comprimir las fotos (que pesen poco) 
+_ QUE SE PUEDA DESCARGAR AL FINALIZAR EL DIA TODO EN UN EXCEL (PODER COMPARTILO POR WHATSAPP) PARA POR LAS DUDAS SALVAR LA INFO.
+
+HAZ Q LAS CLAVES no se suben enteras al repo
+---------------------------------------------------------
+Dale, cerramos por hoy. No instalo nada de GitHub. Queda para mañana.
+
+**Antes de irme, un aviso:** no puedo crear el `ESTADO.md` (el archivo que guarda la memoria del proyecto) porque estoy en modo plan y en este modo no se pueden escribir archivos. Cuando me pases a modo trabajo, lo primero que hago es crearlo con todo esto adentro.
+
+## Lo que quedó decidido
+
+**La app**
+- Web para celular, pensada parada (vertical), letra grande y que se adapte a cualquier tamaño de pantalla.
+- Funciona con internet. Los datos van a **Supabase**, así los 4 o 5 usuarios ven todo en el momento.
+- Cada usuario usa su propio celular.
+- Fotos achicadas y guardadas online.
+- Se publica en **Cloudflare** (es el lugar donde queda la app colgada para que la abran desde el celular).
+
+**El repo**
+- Nombre: `26.11-app-conteo-stock`
+- **Privado**, como pediste.
+- Las claves **no** se suben: van en un archivo aparte que Git ignora (`.env`), y las de Cloudflare se cargan en el panel de Cloudflare.
+- Como no instalamos GitHub CLI, mañana la idea es: **vos creás el repo vacío en github.com y me pasás el link**, y yo lo conecto y subo todo.
+
+**La carga (pantalla 1)**
+- Sector A, B, C, D con Columna 0 a 8 y Fila 1 a 7, más I / C / D opcional.
+- Sector E (Clips): Fila 1 a 12 y Casillero 1 a 10. No se usa el 0 al 8.
+- Sector Escobillas: solo I / C / D. Columna y Fila quedan desactivadas (grises).
+- Sector, Columna, Fila y Cantidad son obligatorios. Si falta algo, cartel de aviso y la zona se pinta de rojo.
+- Cantidad: grilla del 1 al 50, y un botón "más" que abre otra grilla hasta el 100.
+- Código sin guiones y sin espacios. Teclado propio de la app (números arriba, después A a Z), formato alto.
+- Si el código queda vacío: "ARTÍCULO VACÍO 001", 002, y así. Nunca se reinicia.
+- Descripción automática: sale del catálogo de la hoja de Google (128.169 artículos, columnas ARTICULO y DESCRIPCION).
+- Descripción a mano: opcional, con el teclado normal del celular.
+- Si el artículo ya está cargado: avisa con todos los datos y dónde está, y ofrece **sumar la cantidad al registro que ya existe**.
+- SIG mantiene el usuario y la ubicación. Solo se limpian código, cantidad, descripciones y fotos.
+- Al final del día, un botón para **bajar todo a Excel** y compartirlo por WhatsApp.
+
+**La pantalla VER**
+- Lista de todo lo cargado, con fotos.
+- Buscador por código.
+- Se puede editar (incluso la ubicación) y borrar, con cartel de confirmación.
+
+## Lo que necesito de vos mañana
+
+1) El repo privado creado, con el link.
+2) Las claves de Supabase (después te explico paso a paso cómo sacarlas, es copiar y pegar dos cosas).
+3) Una respuesta que me quedó dando vueltas: cuando aparece el aviso de artículo repetido, ¿querés que sea **solo un cartel para el que está cargando**, o además un **panel de avisos para vos** (una lista de todo lo que se cargó duplicado, para revisarlo después)?
+
+Opción 1) Solo cartel al que carga
+Opción 2) Cartel al que carga + panel de avisos para mí
+Opción 3) Las dos cosas, y además que me llegue un mail
+
+Nos vemos mañana. Cuando vuelvas, pasame a modo trabajo y arranco con el `ESTADO.md` y el documento de especificación para la otra IA.
+----------------------------------------------------------------
+Llegó el análisis del catálogo de Google. Resultado:
+
+- **128.168 artículos** en la hoja.
+- Todos tienen **código y descripción** cargados. Ninguno vacío.
+- **No hay códigos repetidos** ni uno solo. O sea que la búsqueda de la descripción es directa, sin ambigüedad.
+- **Ningún código tiene guiones.** Son todos letras y números pegados.
+
+Eso es una buena noticia: el catálogo sirve tal cual, sin limpiar nada.
+
+Un detalle a revisar mañana: algunas descripciones vienen con tildes medias rotas (por ejemplo "Limón" aparece como "Lim??n"). Es solo un tema del formato en que Google exporta la planilla. Lo dejo anotado para revisarlo cuando arme la importación del catálogo.
+
+Quedo esperando. Mañana me pasás a modo trabajo y arrancamos.
+------------------------------------------------------------------------------
+voy a usarte deepseek como orquestador del proyecto y a nemotron-3.5-super-vl-120b-a12b de mi api de nvidia como constructor, asi que necesito que dejes todo orquestado para que el otro modelo solo construya, vos seras el arquitecto y el otro modelo el albañil. Entendes?
+
+1. https://github.com/garciajesusraul/26.11.24-APP-CONTEO-STOCK.git
+2. https://uwsrekhbcpccutipuwiz.supabase.co
+sb_publishable_g7X-YgQ5ft30MqJwM5MK8w_sIzwlsU2
+3. solo cartel
+4. solo nombre
+5. tb baja las fotos
+
+OTRA COSA= 
+SI BIEN ES CIERTO QUE = Sector, Columna, Fila y Cantidad son obligatorios. Si falta algo, cartel de aviso y la zona se pinta de rojo. hAY DOS DSECTORES QUE SON DIFERENTES= EL SECTOR ESCOBILLAS LO UNICO OBLIGATORIO ES SECTOR Y CANTIDAD. EN EL SECTOR CLIPS LO UNICO OBLIGATORIO ES QUE QQUEDE CLARO CUAL ES TENIENDO EN CUENTA QUE VA Sector E (Clips): Fila 1 a 12 y Casillero 1 a 10. 
+
+OTRA COSA, NO ENTENDI ESO DE QUE EN EL Sector E (Clips) No se usa el 0 al 8. A QUE TE REFIERES?
+
+Teclado propio de la app (números arriba, después A a Z), formato alto. TENIENDO CUENTA QUE SI ESTOY PARADO EN EL CUADRO DE CODIGO QUERIENDO LLENARLO, EL TECLADO ES ALFANUMERICO (SOLO LETRAS Y NUMEROS) PERO SI ESTOY UBICADO EN EL CUADRO DE CANTIDAD EL TECLADO ES NUMERICO SOLAMENTE
+
+EL BOTON DE EXPORTAR A EXCEL LO PONDRIA DENTRO DEL BOTON DE OPCIONES. YEL BOTON DE OPCIONES LO PONDRIA ASI= ACHICARIA EL ANCHO DEL NOMBRE DE USUARIO Y LO PONDRIA EN LA DERECHA DEL CUADRO DE USUARIO. EN ESE PANEL DE OPCIONES ESTARA LA OPCION DE EXPORTAR A EXCEL (CON FOTOS INCLUIDAS) COMPARTIENDOLO A WHATSAPP Y TB ESTARA LA OPCION DE USAR MODO OSCURO LA APP Y DE ACHICAR O AGRANDAR LA LETRA DE LA APP. 
+
+ESTA BUENA TU IDEA DE QUE EN LA PANTALLA VER HAYA , ARRIBA DE TODO, UN BUSCADOR POR CODIGO/NOMBRE DEL ARTICULO. AL USARLO ME MUESTRA ABAJO EN TIEMPO REAL (COMO FILTRADO9 LOS ARTICULOS QUE COINCIDAN CON ESO ESCRITO. BUSCARA EN ARTICULO PERO TB EN DESCRPCION SEA MANUAL O AUTOMATICA, SIEMPRE DE LOS ARTICULOS ENCONTRADOS.
+
+OTRA COSA,A  VECES LOS ARTICULOS TIENEN "SUSTITUCION" (QUE EL NRO ES REEMPLAZADO POR UN NUMERO MAS NUEVO (X EJEMPLO 77602KK030 FUE REEMPLAZADO POR 776020k180). SI UN ARTICULO QUE SE CARGA TIENE SUSTITUCION, QUE AVISE CON UN CARTEL QUE DIGA "ARTICULO CON SUSTITUCION, VERIFICAR EXCEL". DONDE LOS BUSCA? EN UN GOOGLE SHEET EN LA COLUMNA A SOLAMENTE. ACA EL LINK DE PUBLICADO WEB DE GOOGLE SHEEET https://docs.google.com/spreadsheets/d/e/2PACX-1vR3B6gGC0VMGI7vluTQnCKwIfuAAx0ma1hYw36ZgWAVCCugL-gjRShmLFybO7lP220OvsbXd34laceR/pubhtml
+
+CUANDO UN ARTICULO SE ENCONTRO REPETIDO Y SE SUMO AL STOCK INICIAL, QUIERO QUE EN UNA COLUMNA ESPECIAL DEL REGISTRO, QUEDE ASENTADO QUE CANTIDAD SE SUMO O SUMARON Y QUIEN (QUE USURIO) LO HIZO. 
+
+CADA REGISTRO DE ARTICULO QUE HAYA , DEBE TENER REGISTRADO QUE USUARIO LO HIZO. LAS COLUMNAS DEL REGISTRO/BASE DE DATOS DEBE TENER LOS DATOS DE LA PANTALLA DE CARGA (USUARIO, SECTOR, ETC, TODO LO QUE SE CARGO, INCLUSO LA FOTO, Y ADEMAS EN QUE FECHA Y HORARIO SE CARGO)
+
+
+---------------------------------------------------------------------------------
+Listo. Dejé todo el plano escrito. Son 5 archivos en `C:\Users\Usuario\.opencode\plan\`:
+
+**`00-PASOS-PARA-VOS.md`** — el manual tuyo, en simple: crear las tablas en Supabase, conectar Cloudflare, instalar la app en cada celular.
+
+**`01-ESPECIFICACION.md`** — el plano grande: las 2 pantallas con su dibujo, cada regla, los textos exactos, los colores, los tamaños de letra, la estructura de archivos y las 7 fases de construcción.
+
+**`02-PROMPT-CONSTRUCTOR.md`** — el mensaje que le pegás al otro modelo. Ahí le digo que sos el que manda, que no invente nada, que no toque las tablas, y que entregue fase por fase.
+
+**`03-CHECKLIST-REVISION.md`** — mi lista de control para revisarlo después. 60 puntos.
+
+**`04-supabase-schema.sql`** — todo el código de la base ya escrito, listo para copiar y pegar en Supabase. No lo tiene que escribir el otro modelo, así no se equivoca.
+
+## Lo que verifiqué de verdad
+
+- **Supabase responde bien** con la clave que me pasaste. Las tablas todavía no existen: se crean con el archivo `04`.
+- **El catálogo tiene 128.168 artículos**, todos con código y descripción. **Ninguno repetido. Ninguno con guión.** Está limpio.
+- **Las sustituciones son 16.259 códigos** en la columna A. El encabezado dice `OLD_SUBSTITUTION_PNO`.
+- **Tildes:** la planilla viene bien, en formato UTF-8. Lo que se veía roto era mi pantalla, no el archivo. No hay que arreglar nada.
+
+## Tus dudas
+
+**Lo del "0 al 8"**: no quise decir que el sector E use el 0 al 8. Quise decir lo contrario. En los sectores A, B, C y D el desplegable se llama **COLUMNA** y va del 0 al 8. En el sector E ese mismo desplegable **cambia de nombre**: pasa a llamarse **CASILLERO** y va del 1 al 10. O sea, en el E nunca ves un 0 ni un 8; ves 1, 2, 3… hasta 10. Ya quedó así escrito.
+
+**El teclado**: quedó separado. En el cuadro del **código** abre el teclado de letras y números. En el cuadro de **cantidad** abre primero la grilla de números grandes del 1 al 50, y si querés otro número, abre un teclado **solo de números**. Tal cual pediste.
+
+## Tres decisiones que tomé yo (decime si te sirven)
+
+1. En el **sector E** escondí los botones I / C / D, porque ahí la ubicación ya la da el casillero. Si los querés igual, se agregan.
+2. En **Escobillas** la Columna y la Fila se ven en gris, no se esconden. Así el operario ve que existen pero no van.
+3. El botón para actualizar el catálogo desde Google quedó escondido en ⚙ → Avanzado, con un aviso, para que nadie lo toque sin querer (son 128 mil artículos, tarda unos minutos).
+
+## Un detalle técnico importante
+
+En tu compu los comandos de npm están bloqueados por una traba de Windows (política de seguridad). Lo dejé anotado en el prompt: el otro modelo tiene que escribir `cmd /c npm install` y no `npm install`. Si no, se va a quedar trabado en el primer paso y no va a saber por qué.
+
+## Me falta una respuesta tuya
+
+Si al final del día exportás el Excel y al día siguiente querés arrancar limpio, **¿cómo se borra lo cargado?**
+
+Opción 1) Un botón en ⚙ que diga "Cerrar el día" y borre todos los registros (con doble confirmación y pidiendo escribir la palabra BORRAR)
+Opción 2) No se borra nunca: se acumula todo y en el Excel filtrás por fecha
+Opción 3) El botón existe pero solo lo puede usar un usuario "jefe" (por ejemplo, Marco)
+
+Contestame esa y ya queda cerrado. Cuando me pases a modo trabajo copio estos 5 archivos adentro de la carpeta del proyecto y arrancamos.
+------------------------------------------------
+que es el "El botón para actualizar el catálogo desde Google quedó escondido en ⚙ → Avanzado, con un aviso, para que nadie lo toque sin querer (son 128 mil artículos, tarda unos minutos)." no entendi
+-------------------------------
+Te lo explico de cero, sin vueltas.
+
+## El problema que resuelve
+
+Tu hoja de Google tiene 128.168 artículos con su descripción. Por ejemplo:
+
+```
+90915YZZD2  →  FILTRO DE ACEITE
+77602KK030  →  (otra cosa)
+```
+
+Cuando el operario carga `90915YZZD2`, la app tiene que mostrar "FILTRO DE ACEITE" en el cuadro de descripción automática.
+
+**Lo fácil sería** que la app le pregunte a Google cada vez que alguien carga un código. **Pero eso no sirve:** la planilla pesa 5,5 MB, Google es lento, y con 5 celulares preguntando todo el día, Google te corta el acceso.
+
+## Lo que hacemos en cambio
+
+Copiamos la lista **una vez** y la guardamos **adentro de la base de datos** (Supabase). Ahí la app busca y responde al instante, sin molestar a Google.
+
+Esa copia no se hace sola: hay un **botón** que la hace. Cuando lo tocás:
+1. La app se baja las 128.168 filas del Google Sheet.
+2. Las guarda en Supabase, de a 500 por vez.
+3. Tarda entre 2 y 5 minutos, según la señal.
+4. Al terminar te dice: `Catálogo: 128.168 artículos`.
+
+Se hace **una vez** al principio. Después no se toca más, salvo que vos agregues artículos nuevos a la planilla de Google. En ese caso se vuelve a tocar y listo.
+
+## Por qué el botón está escondido
+
+Porque **no es un botón de todos los días**. Si lo dejara grande en la pantalla de carga, cualquiera lo toca sin querer, y se le queda el celular 5 minutos bajando 128 mil artículos, gastando datos, sin poder contar stock mientras tanto.
+
+Por eso lo puse en **⚙ (Opciones) → Avanzado → Sincronizar catálogos**, con un cartel que primero pregunta "¿Seguir?". Ahí no se llega de casualidad.
+
+Es la misma idea que el menú de "Configuración" del celular: no lo usás todos los días, pero cuando lo necesitás, está.
+
+## Lo que sí ve el operario todos los días
+
+Nada de esto. Él carga el código y la descripción aparece sola. El botón de sincronizar lo tocás vos una vez, o cuando cambie la planilla.
+
+---
+
+Te pregunto dos cosas:
+
+1) ¿Así está bien, o querés el botón a la vista en algún lado?
+Opción 1) Dejarlo escondido en ⚙ → Avanzado (como está)
+Opción 2) Ponerlo también en la pantalla de carga, chiquito y abajo
+
+2) Me quedó pendiente lo de borrar al final del día:
+Opción 1) Un botón "Cerrar el día" que borre los registros, con doble confirmación
+Opción 2) No se borra nunca, se acumula todo y en el Excel filtrás por fecha
+Opción 3) El botón existe pero solo lo puede usar Marco (usuario "jefe")
+------------------------------------------------
+en teoria el trabajo del registro de stock se hara en un solo dia, pero que exportar excel no borre lo cargado, que se mantenga como si fuera una pasusa en el trabajo. si se llega a volver a exportar deberia exportal lo del primer dia y lo de los dias siguientes, para que todo este en un solo excel.  osea  No se borra nunca: se acumula todo. 
+
+eso de precargar en supabase y que consulte en supabase me parece excelente, no solo para los nombres de los articulos, sino tb para las sustituciones (xq cada vez que se escribe un articulo la app debe verificar si tiene sustitucion o no y calculo que es mejor hacerlo en supabase la consulta. asi que no uses lo de sheet sino que pasa lo de sheet a supabase. 
+
+otra cosa que me olvide, al tocar guardar, en el boton debe haber una animacion (puede ser una barra de carga) que dure lo que dura el guardado. una vez guardado el registro el boton dice GUARDADO en vez de guardar y cambia a un color verde claro. 
+------------------------------------------
+Corregido. Actualicé los planos y quedó todo coherente. Te resumo qué cambió:
+
+## 1. Nada se borra nunca
+
+- Saqué cualquier idea de "cerrar el día" o vaciar.
+- **Exportar el Excel no borra nada.** Es una foto del momento.
+- El Excel **siempre** trae todos los registros, de todos los días que haya. Si exportás el lunes y el martes, el del martes tiene los dos.
+- El orden del Excel es del más viejo al más nuevo, como un libro de cuentas.
+- Si el archivo se pone pesado por tantas fotos, antes de generarlo la app avisa cuánto va a pesar y pregunta si seguir.
+
+## 2. Todo se consulta en Supabase
+
+Lo dejé escrito como **regla firme**:
+
+- La app **nunca** habla con Google mientras se usa. Ni para las descripciones, ni para las sustituciones.
+- Google se toca **una sola vez**, cuando alguien aprieta "Sincronizar catálogos". Copia las dos listas a Supabase y se termina.
+- Después, todos los celulares consultan Supabase, que contesta al instante.
+- Lo dejé también como prueba de aceptación: con Google bloqueado, la app tiene que seguir funcionando igual.
+
+## 3. El botón GUARDAR
+
+Quedó con tres estados:
+
+1. **Normal**: azul, dice `GUARDAR`.
+2. **Guardando**: dice `GUARDANDO…` y una barra de progreso recorre el botón. No se puede tocar dos veces. Si tarda, avisa "No cierres esta pantalla".
+3. **Guardado**: verde claro, dice `GUARDADO ✔`.
+
+Y una regla que agregué para que no se dupliquen los datos: mientras el botón dice `GUARDADO`, **no guarda de nuevo** aunque lo toquen. Si el flaco le agrega una foto más a ese mismo artículo, el botón vuelve a `GUARDAR`, y al tocarlo **actualiza ese registro** (no crea otro, no suma de nuevo). Al tocar SIG vuelve a la normalidad.
+
+## 4. Cosas que tuve que ajustar para que no explote con el tiempo
+
+Como ahora se acumula todo para siempre, la pantalla VER no puede bajar todo a un celular cada vez. Entonces:
+
+- Abre mostrando los **últimos 300** registros, con un botón "Cargar más".
+- El buscador busca **en el servidor**, no en el celular. Escribe, y a los 300 milisegundos aparece el resultado.
+- Agregué dos botones chiquitos arriba de la lista: **HOY** y **TODO**, para mirar solo lo de hoy cuando hay mucho acumulado. Es solo para mirar: no borra ni cambia nada.
+
+Eso último no lo pediste. Lo puse porque con meses de datos la lista se vuelve inmanejable. Si no lo querés, se saca en un minuto.
+
+## 5. Las pruebas de aceptación
+
+Pasaron de 22 a 26. Las nuevas controlan justo esto: que el botón no guarde dos veces, que exportar no borre, y que el segundo Excel traiga lo del primer día.
+
+---
+
+Actualicé estos archivos: `01-ESPECIFICACION.md` (ahora versión 1.2), `00-PASOS-PARA-VOS.md`, `02-PROMPT-CONSTRUCTOR.md` y `03-CHECKLIST-REVISION.md`. El SQL no cambió: ya estaba preparado para acumular.
+
+Ya no me quedan preguntas. Cuando quieras arrancar:
+
+Opción 1) Me pasás a modo trabajo y copio los 5 archivos adentro de la carpeta del proyecto
+Opción 2) Querés revisar algo antes de arrancar (decime qué)
+
+---------------------------------------------------------
+"Google se toca una sola vez, cuando alguien aprieta "Sincronizar catálogos". Copia las dos listas a Supabase y se termina. " no, quiero que se haga ahora, no quiero que el usuario lo haga, quiero que la app ya arranque asi
+
+que el boton ver abra mostrando los últimos 50 registros, con un botón "Cargar más", entodo caso se uara el buscador si se quiere ver mas. La base de datos o el registro de VER quiero que tb se pueda ver en la pc, y que sea responsive toda la apliacaion para la pc, mas que nada la pantalla de  la base de datos. la podre mirar luego de que hagas la app y la pase a claudflare para tener el link de la app.
+
+no pongas los botones HOY y TODO. 
+
+
+--------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

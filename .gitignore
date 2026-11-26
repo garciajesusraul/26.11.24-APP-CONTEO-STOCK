@@ -1,0 +1,19 @@
+# dependencias
+node_modules/
+
+# compilado
+dist/
+dist-ssr/
+
+# claves y secretos (NUNCA subir)
+.env
+.env.local
+.env.*.local
+
+# basura del sistema y del editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/
+.idea/

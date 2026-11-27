@@ -1,4 +1,5 @@
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
+import { Selector } from './Selector';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -74,25 +75,15 @@ export function PanelOpciones({
           </div>
 
           <div className="opcion mb-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3">
               <span className="text-lg font-medium text-[#1A1A1A] dark:text-[#F2F3F5]">Tamaño de letra</span>
-              <span className="text-xs font-bold text-[#4C9AFF]">{Math.round(escala * 100)}%</span>
             </div>
-            <div className="flex gap-2">
-              {ESCALAS.map((e) => (
-                <button
-                  key={e}
-                  onClick={() => setEscala(e)}
-                  className={`escala-btn h-10 w-10 rounded-xl text-lg font-bold transition-all ${
-                    escala === e
-                      ? 'bg-[#4C9AFF] text-white border border-[#4C9AFF] shadow-md'
-                      : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] hover:bg-[#E5E7EB] dark:hover:bg-[#2A303A]'
-                  }`}
-                >
-                  {Math.round(e * 100)}%
-                </button>
-              ))}
-            </div>
+            <Selector
+              valor={String(escala)}
+              etiqueta=""
+              opciones={ESCALAS.map((e) => ({ valor: String(e), etiqueta: `${Math.round(e * 100)}%` }))}
+              onCambio={(v) => setEscala(Number(v) as Escala)}
+            />
             <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">
               Afecta a toda la app. Se recuerda al cerrar.
             </p>

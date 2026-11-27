@@ -62,9 +62,9 @@ export default function App() {
   return (
     <div className="app min-h-screen transition-colors duration-300">
       {pantalla === 'carga' ? (
-        <Carga />
+        <Carga onAbrirOpciones={() => setAbrirOpciones(true)} />
       ) : (
-        <Ver onVolver={() => setPantalla('carga')} />
+        <Ver onVolver={() => setPantalla('carga')} onAbrirOpciones={() => setAbrirOpciones(true)} />
       )}
 
       {abrirOpciones && (

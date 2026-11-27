@@ -6,7 +6,7 @@ import { SUPABASE_URL } from '../lib/supabase';
 import { EditorRegistro } from '../comp/EditorRegistro';
 import type { Registro } from '../lib/tipos';
 
-export default function Ver({ onVolver }: { onVolver: () => void }) {
+export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => void; onAbrirOpciones?: () => void }) {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -114,7 +114,7 @@ export default function Ver({ onVolver }: { onVolver: () => void }) {
 
   return (
     <div className="pantalla-ver min-h-screen bg-[#F5F6F8] dark:bg-[#121417] text-[#1A1A1A] dark:text-[#F2F3F5]">
-      <header className="px-4 py-3 border-b border-[#CBD5E1] dark:border-[#2C3138] bg-white dark:bg-[#121417] flex items-center justify-between">
+      <header className="px-4 py-3 border-b border-[#CBD5E1] dark:border-[#2C3138] bg-white dark:bg-[#121417] flex items-center justify-between gap-2">
         <button
           onClick={onVolver}
           className="btn-volver h-10 px-3 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] font-semibold active:scale-95"
@@ -122,7 +122,18 @@ export default function Ver({ onVolver }: { onVolver: () => void }) {
           ← Volver
         </button>
         <div className="text-lg font-bold">REGISTROS</div>
-        <div className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">{registros.length} de {total}</div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">{registros.length} de {total}</span>
+          {onAbrirOpciones && (
+            <button
+              onClick={onAbrirOpciones}
+              title="Opciones"
+              className="btn-opciones w-10 h-10 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg flex items-center justify-center active:scale-95"
+            >
+              ⚙
+            </button>
+          )}
+        </div>
       </header>
 
       <main className="max-w-[1240px] mx-auto px-4 py-4">

@@ -38,8 +38,11 @@ Dos pantallas:
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
   - **Tamaño de letra como desplegable**
 - Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.
-- Pantalla VER: buscador en vivo, últimos 50 + `Cargar más`, tarjetas en celular y tabla en PC, botón ⚙ de Opciones.
+- Pantalla VER: buscador en vivo, últimos 50 + `Cargar más`, tarjetas en celular y tabla en PC, botón ⚙ de Opciones. (OJO: el ESTILO está roto, ver notas abajo.)
 - Grilla de cantidad (1-50 / 51-100): reescrita con el estilo nuevo, **fondo sólido** (panel blanco + teclas grises, el elegido en rojo). Antes usaba clases de Tailwind viejas y por eso se veía transparente.
+- Teclado del código (`abc123`): ahora es tipo **QWERTY de celular** (fila de números arriba, QWERTYUIOP / ASDFGHJKLÑ / ZXCVBNM), ocupa **todo el ancho** de la pantalla. Abajo: **LIMPIAR** (chico) — **ESPACIO** (ancho, al medio) — **⌫** (chico, a la derecha). Sigue aceptando el teclado físico de la PC.
+  - La aclaración de abajo del visor quedó como **"Sin guiones ni símbolos"**, al doble de grande (1.5rem).
+  - En compu se muestra como panel centrado de 430 x 660 (no estirado).
 
 ## Estilo nuevo (diseño de referencia `ultima.png`)
 
@@ -54,6 +57,14 @@ Dos pantallas:
 - **Problema del deploy: la app en la nube (workers.dev) está dando 404** desde hace un rato. Se investigó: hay un **incidente activo de Cloudflare sobre Workers** (estado: identified, fix en camino, started 2026-11-10). El status oficial dice que los Workers ya desplegados "no se ven afectados" pero la URL actual responde 404 igual. Pendiente: re-chequear la URL cuando pase el fix / si sigue igual, reinstalar el worker. Mientras tanto, la app **sí funciona en local** (localhost:5173).
 - **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. Varios archivos (`src/pantallas/Ver.tsx`, `src/comp/AvisoDuplicado.tsx`, `src/comp/EditorRegistro.tsx`, `src/App.tsx` en la pantalla de exportar) siguen usando clases tipo `bg-white`, `text-[#1565C0]`, `dark:bg-...` que **no existen** en el CSS, por eso esas pantallas salen sin fondo. Hay que reescribirlas con las clases del diseño nuevo (`.tarjeta-c`, `.btn-c`, `.btn-rojo`, `.tabla-c`, etc.). La grilla de cantidad ya se corrigió.
 
+## Pendiente para el lunes (anotado el 27/11/2026)
+
+1. **BUG de la FOTO (lo probó el usuario en el celular):** al tocar el **+** se abre la cámara, saca la foto, pero **la foto no aparece en el cuadro de vista previa** de la pantalla principal. Hips: puede ser el `multiple` del input de cámara (en algunos Android el flujo de cámara con `multiple` no cierra/devuelve bien el archivo), o que la página se suspende al abrir la cámara y se pierde el estado. A probar: sacar el `multiple`, no autoabrir el visor después de sacar (mostrar la foto directo en el cuadro), y guardar la URL de la vista previa en estado (hoy se crea una nueva en cada render).
+2. **Dimensiones de la pantalla CARGA:** el usuario mandó un screenshot de cómo las quiere (app más angosta; el cuadro de la foto más grande; los textos de los selectores se recortan tipo "Se...", "Co...", "Fila"). Ajustar `ANCHO_PANTALLA` (hoy 500) y el tamaño del cuadro de foto (hoy 170 x 196).
+3. **Título y logo:** el título de la barra de arriba tiene que decir **"TOYOTA STOCK"** (hoy dice "26.11 APP CONTEO STOCK") y llevar el **logo de Toyota**. Assets del usuario en `C:\Users\Usuario\Downloads\`: `LOGO TOYOTA ADMIN (1).png`, `LOGO TOYOTA ADMIN (1).svg` (el SVG es de 960x540 con fondo negro y el logo en blanco). El título de la pestaña está en `index.html`.
+4. Arreglar el estilo de VER, aviso de duplicado y editor de registro (clases viejas de Tailwind).
+5. Re-chequear el 404 de la URL en la nube (incidente de Cloudflare).
+
 ## Cómo probarlo
 
 ```powershell
@@ -65,6 +76,7 @@ cmd /c npm run build   # compilar (debe pasar sin errores)
 
 GitHub privado: `https://github.com/garciajesusraul/26.11.24-APP-CONTEO-STOCK.git`
 Rama `main`. Commits recientes:
+- `a23bc19` grilla de cantidad con fondo sólido, foto con botón + y cuadro más grande
 - `42c74be` ajustes de pantalla CARGA, teclados, opciones con desplegable de letra
 - `fe6c527` claves Supabase directo en el código
 - `0324cde` Vite 6 para Cloudflare
@@ -72,4 +84,4 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-27/11/2026 · RAUL26 — Grilla de cantidad con fondo sólido (rehecha con el estilo nuevo). Foto: se saca con el botón + (se eliminó el botón SACAR FOTO) y el cuadro quedó más grande (170 x 196). Build limpio. Pendiente: arreglar el estilo de VER, aviso de duplicado y editor de registro (siguen con clases viejas de Tailwind) y re-chequear el 404 de la URL en la nube.
+27/11/2026 · RAUL26 — Tanda cerrada el viernes a la tarde. Hecho y pusheado: grilla de cantidad con fondo sólido; foto con botón + (sin SACAR FOTO, cuadro 170 x 196); teclado qwerty a todo el ancho con ESPACIO ancho al medio, LIMPIAR y ⌫ a los costados, Ñ al lado de la L, y la aclaración "Sin guiones ni símbolos" al doble de grande. El usuario probó en el celular: el + abre bien la cámara pero la foto no queda en la vista previa (BUG anotado arriba). Todo lo pendiente quedó escrito en "Pendiente para el lunes".

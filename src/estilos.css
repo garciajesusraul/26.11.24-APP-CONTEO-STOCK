@@ -182,6 +182,7 @@ body {
 .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .grid-cols-9 { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.grid-cols-10 { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .col-span-2 { grid-column: span 2 / span 2; }
 .col-span-3 { grid-column: span 3 / span 3; }
 
@@ -605,6 +606,66 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   flex-shrink: 0;
 }
 .foto-mas:active { transform: scale(0.92); }
+
+/* ═══════════════════════════════════════════════════════════
+   TECLADO QWERTY PROPIO (como el de los celulares)
+   ═══════════════════════════════════════════════════════════ */
+.teclado-pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--fondo);
+  display: flex;
+  flex-direction: column;
+}
+.teclado-caja {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+/* En compu se muestra como panel centrado, no estirado */
+@media (min-width: 768px) {
+  .teclado-pantalla {
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 11, 13, 0.55);
+    padding: 1rem;
+  }
+  .teclado-caja {
+    width: 430px;
+    max-width: 100%;
+    height: 660px;
+    max-height: 90dvh;
+    background: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: 1.5rem;
+    box-shadow: var(--sombra-fuerte);
+    overflow: hidden;
+  }
+}
+
+.tecla-q {
+  height: 2.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.06s ease, background 0.12s ease;
+}
+.tecla-q:active { transform: scale(0.94); background: var(--borde); }
+.tecla-q.num { background: var(--tarjeta-suave); color: var(--texto-medio); font-size: 0.95rem; }
+.tecla-q.accion { background: var(--tarjeta-suave); font-size: 0.78rem; font-weight: 700; }
+.tecla-q.espacio { flex: 1; font-size: 0.95rem; color: var(--texto-medio); }
+.tecla-q.borrar { background: var(--tarjeta-suave); font-size: 1.15rem; }
 
 /* Botón/tecla del teclado */
 .tecla-c {

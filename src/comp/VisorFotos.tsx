@@ -6,53 +6,94 @@ export interface VisorFotosProps {
   indice: number;
   onCambioIndice: (i: number) => void;
   onBorrar: () => void;
+  /** Ancho en px (defecto 300). */
   ancho?: number;
+  /** Alto en px (defecto 340). */
   alto?: number;
 }
 
-export function VisorFotos({ fotos, indice, onCambioIndice, onBorrar, ancho = 200, alto = 200 }: VisorFotosProps) {
+export function VisorFotos({ fotos, indice, onCambioIndice, onBorrar, ancho = 300, alto = 340 }: VisorFotosProps) {
   const foto = fotos[indice];
 
-  const anterior = useCallback(() => onCambioIndice(indice === 0 ? fotos.length - 1 : indice - 1), [fotos.length, indice, onCambioIndice]);
-  const siguiente = useCallback(() => onCambioIndice(indice === fotos.length - 1 ? 0 : indice + 1), [fotos.length, indice, onCambioIndice]);
+  const anterior = useCallback(
+    () => onCambioIndice(indice === 0 ? fotos.length - 1 : indice - 1),
+    [fotos.length, indice, onCambioIndice]
+  );
+  const siguiente = useCallback(
+    () => onCambioIndice(indice === fotos.length - 1 ? 0 : indice + 1),
+    [fotos.length, indice, onCambioIndice]
+  );
 
   if (!fotos.length) {
     return (
-      <div className="visor-vacio w-full h-full border-2 border-dashed border-[#CBD5E1] dark:border-[#3A3F46] rounded-xl flex flex-col items-center justify-center bg-[#F5F6F8] dark:bg-[#1E2126]">
-        <div className="text-2xl text-[#9CA3AF] dark:text-[#4B5563] mb-1">📷</div>
-        <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Sin foto</div>
+      <div
+        className="foto-caja"
+        style={{ width: ancho, height: alto }}
+      >
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="4.5" width="18" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="8.6" cy="9.6" r="1.6" fill="currentColor" />
+          <path d="M3.6 17.5l4.4-4 3.4 3 3-2.6 5.4 4.6" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+        <span className="text-xs" style={{ fontWeight: 600 }}>
+          Sin foto
+        </span>
       </div>
     );
   }
 
+  const url = foto.id.startsWith('subida-') ? `${SUPABASE_URL}/storage/v1/object/public/fotos/${foto.storage_path}` : foto.storage_path;
+
   return (
-    <div className={`visor relative w-[${ancho}px] h-[${alto}px] rounded-xl overflow-hidden border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126]`}>
-      <img
-        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto.storage_path}`}
-        alt=""
-        className="w-full h-full object-cover"
-        loading="lazy"
-      />
-      <div className="absolute inset-0 flex items-center justify-between p-2 pointer-events-none">
-        <button
-          onClick={anterior}
-          className="pointer-events-auto p-2 bg-white/80 dark:bg-black/60 rounded-full text-[#1A1A1A] dark:text-white hover:bg-white dark:hover:bg-black/80 transition-colors"
-        >
-          ‹
-        </button>
-        <button
-          onClick={siguiente}
-          className="pointer-events-auto p-2 bg-white/80 dark:bg-black/60 rounded-full text-[#1A1A1A] dark:text-white hover:bg-white dark:hover:bg-black/80 transition-colors"
-        >
-          ›
-        </button>
-      </div>
-      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+    <div
+      className="relative rounded-xl overflow-hidden"
+      style={{ width: ancho, height: alto, border: '1px solid var(--borde)', background: 'var(--tarjeta-suave)' }}
+    >
+      <img src={url} alt="" className="w-full h-full object-cover" />
+
+      {fotos.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={anterior}
+            className="btn-c absolute"
+            style={{ left: 8, top: '50%', transform: 'translateY(-50%)', width: '2.4rem', height: '2.4rem', borderRadius: 9999 }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={siguiente}
+            className="btn-c absolute"
+            style={{ right: 8, top: '50%', transform: 'translateY(-50%)', width: '2.4rem', height: '2.4rem', borderRadius: 9999 }}
+          >
+            ›
+          </button>
+        </>
+      )}
+
+      <span
+        className="absolute"
+        style={{
+          bottom: 8,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'rgba(10,11,13,0.6)',
+          color: '#fff',
+          fontSize: '0.7rem',
+          fontWeight: 700,
+          padding: '0.15rem 0.55rem',
+          borderRadius: 9999,
+        }}
+      >
         {indice + 1} / {fotos.length}
-      </div>
+      </span>
+
       <button
+        type="button"
         onClick={onBorrar}
-        className="absolute top-1 right-1 p-2 bg-red-500/90 text-white rounded-full hover:bg-red-600 transition-colors text-xs"
+        className="btn-c btn-rojo absolute"
+        style={{ top: 8, right: 8, width: '2.2rem', height: '2.2rem', borderRadius: 9999, padding: 0 }}
         title="Eliminar foto"
       >
         🗑

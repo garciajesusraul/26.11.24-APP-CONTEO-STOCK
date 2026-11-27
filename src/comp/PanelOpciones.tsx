@@ -1,5 +1,6 @@
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
 import { Selector } from './Selector';
+import { IconoExcel, IconoLuna, IconoLetra } from './Iconos';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -23,71 +24,80 @@ export function PanelOpciones({
   if (!abierto) return null;
 
   return (
-    <div className="panel fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121417]/50 backdrop-blur-sm">
-      <div onClick={onCerrar} className="absolute inset-0" />
-      <div className="panel-card w-full max-w-md bg-white dark:bg-[#121417] rounded-2xl shadow-2xl border border-[#2C3138] dark:border-[#3A3F46] overflow-hidden flex flex-col max-h-[90dvh]">
-        <div className="p-5 border-b border-[#E5E7EB] dark:border-[#2C3138] flex items-center justify-between">
-          <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5]">Opciones</h3>
-          <button onClick={onCerrar} className="p-2 text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#DC2626] dark:hover:text-[#FCA5A5]">✕</button>
+    <div className="pantalla-completa">
+      {/* Cabecera */}
+      <div className="barra-top">
+        <div className="marca">
+          <span className="titulo" style={{ paddingLeft: '0.25rem' }}>
+            Opciones
+          </span>
         </div>
+        <button type="button" className="btn-c" style={{ width: '2.4rem', height: '2.4rem', background: 'transparent', border: 'none', color: '#fff' }} onClick={onCerrar}>
+          ✕
+        </button>
+      </div>
 
-        <div className="p-4 overflow-y-auto">
-          <div className="opcion mb-6 border-b border-[#E5E7EB] dark:border-[#2C3138] pb-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-lg font-medium text-[#1A1A1A] dark:text-[#F2F3F5]">Exportar a Excel</span>
-              <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">con fotos</span>
+      <div className="flex-1 overflow-y-auto p-3">
+        <div className="mx-auto" style={{ maxWidth: '32rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {/* Exportar */}
+          <div className="tarjeta-c p-3">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="texto-rojo flex">
+                <IconoExcel size={20} />
+              </span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Exportar a Excel</span>
+              <span className="text-xs texto-sec ml-auto">con fotos</span>
             </div>
-            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mb-3">
-              Exporta todos los registros de todos los días con las fotos embebidas. Se puede compartir por WhatsApp.
+            <p className="text-sm mb-3 texto-medio">
+              Exporta todos los registros de todos los días con las fotos adentro. Se puede compartir por WhatsApp.
             </p>
-            <button
-              onClick={() => {
-                onExportar();
-                onCerrar();
-              }}
-              className="btn-exportar w-full h-12 bg-[#1565C0] text-white text-lg font-bold rounded-xl active:opacity-90 transition-opacity"
-            >
-              Exportar a Excel
+            <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem' }} onClick={() => { onExportar(); onCerrar(); }}>
+              EXPORTAR A EXCEL
             </button>
           </div>
 
-          <div className="opcion mb-6 border-b border-[#E5E7EB] dark:border-[#2C3138] pb-4">
-            <div className="flex items-center justify-between">
-              <span className="text-lg font-medium text-[#1A1A1A] dark:text-[#F2F3F5]">Modo oscuro</span>
-              <button
-                onClick={() => setTema(tema === 'claro' ? 'oscuro' : 'claro')}
-                className={`interruptor h-6 w-12 rounded-full p-1 transition-colors ${
-                  tema === 'oscuro'
-                    ? 'bg-[#4C9AFF]'
-                    : 'bg-[#E5E7EB] dark:bg-[#3A3F46]'
-                }`}
-              >
-                <span
-                  className={`bolita block w-4 h-4 rounded-full bg-white shadow-md transition-transform ${
-                    tema === 'oscuro' ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
+          {/* Modo claro / oscuro (desplegable) */}
+          <div className="tarjeta-c p-3">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="texto-rojo flex">
+                <IconoLuna size={20} />
+              </span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Modo de la pantalla</span>
             </div>
-            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">
-              Cambia el aspecto de la app. Se recuerda al cerrar.
-            </p>
+            <Selector
+              valor={tema}
+              placeholder="Elegir modo"
+              opciones={[
+                { valor: 'claro', etiqueta: 'Modo claro' },
+                { valor: 'oscuro', etiqueta: 'Modo oscuro' },
+              ]}
+              onCambio={(v) => setTema(v as Tema)}
+              alto="3.4rem"
+            />
+            <p className="text-sm mt-2 texto-medio">Se recuerda al cerrar la app.</p>
           </div>
 
-          <div className="opcion mb-4">
-            <div className="mb-3">
-              <span className="text-lg font-medium text-[#1A1A1A] dark:text-[#F2F3F5]">Tamaño de letra</span>
+          {/* Tamaño de letra (desplegable) */}
+          <div className="tarjeta-c p-3">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="texto-rojo flex">
+                <IconoLetra size={20} />
+              </span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Tamaño de letra</span>
             </div>
             <Selector
               valor={String(escala)}
-              etiqueta=""
+              placeholder="Elegir tamaño"
               opciones={ESCALAS.map((e) => ({ valor: String(e), etiqueta: `${Math.round(e * 100)}%` }))}
               onCambio={(v) => setEscala(Number(v) as Escala)}
+              alto="3.4rem"
             />
-            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-2">
-              Afecta a toda la app. Se recuerda al cerrar.
-            </p>
+            <p className="text-sm mt-2 texto-medio">Afecta a toda la app. Se recuerda al cerrar.</p>
           </div>
+
+          <button type="button" className="btn-c w-full" style={{ height: '3.2rem' }} onClick={onCerrar}>
+            VOLVER
+          </button>
         </div>
       </div>
     </div>

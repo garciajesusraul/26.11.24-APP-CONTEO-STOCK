@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { supabase } from '../lib/supabase';
-import { SUPABASE_URL } from '../lib/supabase';
+import { supabase, SUPABASE_URL } from '../lib/supabase';
 import {
   listarUsuarios,
   agregarUsuario,
@@ -18,18 +17,29 @@ import { GrillaCantidad } from '../comp/GrillaCantidad';
 import { VisorFotos } from '../comp/VisorFotos';
 import { AvisoDuplicado } from '../comp/AvisoDuplicado';
 import { Modal } from '../comp/Modal';
+import {
+  IconoSector,
+  IconoColumna,
+  IconoFila,
+  IconoEngranaje,
+  IconoUsuario,
+  IconoTeclado,
+  IconoGuardar,
+  IconoCamara,
+  IconoImagen,
+} from '../comp/Iconos';
 import type { Usuario } from '../lib/tipos';
 
 const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqueta: string }> = [
-  { valor: 'A', etiqueta: 'SECTOR A' },
-  { valor: 'B', etiqueta: 'SECTOR B' },
-  { valor: 'C', etiqueta: 'SECTOR C' },
-  { valor: 'D', etiqueta: 'SECTOR D' },
-  { valor: 'E', etiqueta: 'SECTOR E (CLIPS)' },
-  { valor: 'ESCOBILLAS', etiqueta: 'SECTOR ESCOBILLAS' },
+  { valor: 'A', etiqueta: 'Sector A' },
+  { valor: 'B', etiqueta: 'Sector B' },
+  { valor: 'C', etiqueta: 'Sector C' },
+  { valor: 'D', etiqueta: 'Sector D' },
+  { valor: 'E', etiqueta: 'Sector E (Clips)' },
+  { valor: 'ESCOBILLAS', etiqueta: 'Sector Escobillas' },
 ];
 
-const ANCHO_PANTALLA = 490; // 7 mm menos que 520 px
+const ANCHO_PANTALLA = 500;
 
 export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => void }) {
   // ---------- Ajustes ----------
@@ -77,7 +87,6 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   // ---------- Preguntar antes de ir a VER/SIG ----------
   const [verPregunta, setVerPregunta] = useState(false);
 
-  // ---------- Inicializar ----------
   useEffect(() => {
     (async () => {
       const us = await listarUsuarios();
@@ -86,19 +95,16 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     })();
   }, []);
 
-  // ---------- Computed ----------
   const esVacio = claveCodigo(codigo) === '';
   const mostrarColumnaFila = sector !== 'ESCOBILLAS' && sector !== 'E';
   const mostrarICD = sector !== 'E';
 
   const obligatoriosFaltan: string[] = [];
   if (!usuario) obligatoriosFaltan.push('Usuario');
-  if (sector === 'ESCOBILLAS') {
-    // solo sector y cantidad
-  } else if (sector === 'E') {
+  if (sector === 'E') {
     if (fila === null) obligatoriosFaltan.push('Fila');
     if (casillero === null) obligatoriosFaltan.push('Casillero');
-  } else {
+  } else if (sector !== 'ESCOBILLAS') {
     if (columna === null) obligatoriosFaltan.push('Columna');
     if (fila === null) obligatoriosFaltan.push('Fila');
   }
@@ -128,11 +134,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const onSectorCambio = (v: string) => {
     const s = v as 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS';
     setSector(s);
-    if (s === 'ESCOBILLAS') {
-      setColumna(null);
-      setFila(null);
-      setCasillero(null);
-    } else if (s === 'E') {
+    if (s === 'ESCOBILLAS' || s === 'E') {
       setColumna(null);
       setCasillero(null);
       setFila(null);
@@ -149,10 +151,8 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const flechaFila = (delta: number) => {
     if (sector === 'ESCOBILLAS') return;
     const max = sector === 'E' ? 12 : 7;
-    const min = 1;
-    const actual = fila ?? min;
-    const siguiente = Math.min(Math.max(actual + delta, min), max);
-    setFila(siguiente);
+    const actual = fila ?? 1;
+    setFila(Math.min(Math.max(actual + delta, 1), max));
   };
 
   const onCodigoCambio = (v: string) => setCodigo(v.replace(/-/g, ''));
@@ -177,22 +177,16 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const cambiarCantidad = (delta: number) => setCantidad(Math.max(1, cantidad + delta));
 
   const abrirGrilla = () => setGrillaAbierta(true);
-  const abrirTecladoNum = () => setTecladoNumAbierto(true);
   const cerrarGrilla = () => setGrillaAbierta(false);
-  const cerrarTecladoNum = () => setTecladoNumAbierto(false);
   const seleccionarCantidad = (n: number) => {
     setCantidad(n);
     setGrillaAbierta(false);
   };
 
-  // Abre la cámara del celular
-  const sacarFoto = () => {
-    inputCamaraRef.current?.click();
-  };
+  const sacarFoto = () => inputCamaraRef.current?.click();
 
-  const borrarFotoPendiente = (i: number) => {
+  const borrarFotoPendiente = (i: number) =>
     setFotosPendientes((prev) => prev.filter((_, idx) => idx !== i));
-  };
 
   const agregarFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(e.target.files ?? []);
@@ -231,17 +225,13 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   // ---------- GUARDAR ----------
   const manejarGuardar = async () => {
     if (guardarEstado === 'guardado') return;
-
     if (obligatoriosFaltan.length > 0) {
       alert('Faltan datos: ' + obligatoriosFaltan.join(', '));
       return;
     }
-
     setGuardarEstado('guardando');
-
     try {
       const duplicados = await buscarDuplicado(codigo);
-
       if (duplicados.length > 0 && !esVacio) {
         setDuplicado({
           codigo,
@@ -264,7 +254,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       const resultado = await guardarConteo({
         usuario,
         codigo,
-        cantidad: cantidad,
+        cantidad,
         sector,
         columna: mostrarColumnaFila ? columna : null,
         fila: mostrarColumnaFila ? fila : null,
@@ -280,10 +270,9 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         const path = await subirFoto(resultado.id, archivo, fotosRutas.length);
         setFotosRutas((prev) => [...prev, path]);
       }
-
       setGuardarEstado('guardado');
       setFotosPendientes([]);
-    } catch (e: any) {
+    } catch {
       setGuardarEstado('normal');
       alert('No se pudo guardar. Revisá el internet.');
     }
@@ -296,7 +285,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       const resultado = await guardarConteo({
         usuario,
         codigo,
-        cantidad: cantidad,
+        cantidad,
         sector,
         columna: mostrarColumnaFila ? columna : null,
         fila: mostrarColumnaFila ? fila : null,
@@ -307,14 +296,12 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         tiene_sustitucion: tieneSust,
         sumar_a: duplicado?.id ?? null,
       });
-
       for (const archivo of fotosPendientes) {
         await subirFoto(resultado.id, archivo, 0);
       }
-
       setGuardarEstado('guardado');
       setFotosPendientes([]);
-    } catch (e: any) {
+    } catch {
       setGuardarEstado('normal');
       alert('No se pudo guardar.');
     }
@@ -355,121 +342,69 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     setGuardarEstado('normal');
   };
 
-  const cantidadTexto = String(cantidad);
   const nFotos = todasLasFotos().length;
   const foto1 = todasLasFotos()[0];
 
   return (
-    <div className="pantalla-carga min-h-screen bg-[#F5F6F8] dark:bg-[#121417] text-[#1A1A1A] dark:text-[#F2F3F5]">
-      <header className="px-4 py-2 border-b border-[#CBD5E1] dark:border-[#2C3138] bg-white dark:bg-[#121417]">
-        <div className="flex items-center justify-between">
-          <div className="text-xl font-bold">26.11 APP CONTEO STOCK</div>
-          <div className="flex items-center gap-2">
-            {onAbrirOpciones && (
-              <button
-                onClick={onAbrirOpciones}
-                title="Opciones"
-                className="btn-opciones w-10 h-10 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] text-lg flex items-center justify-center active:scale-95"
-              >
-                ⚙
-              </button>
-            )}
-          </div>
+    <div className="min-h-100dvh" style={{ background: 'var(--fondo)', color: 'var(--texto)', paddingBottom: '5.5rem' }}>
+      {/* ─── Barra superior ─── */}
+      <header className="barra-top">
+        <div className="marca">
+          <span className="logo texto-rojo">
+            <IconoSector size={17} />
+          </span>
+          <span className="titulo">26.11 APP CONTEO STOCK</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button className="chip-c" type="button" onClick={() => setAbrirAgregarUsuario(true)}>
+            <span className="avatar">
+              <IconoUsuario size={16} />
+            </span>
+            {usuario}
+          </button>
+          <button className="btn-redondo" type="button" onClick={onAbrirOpciones} title="Opciones">
+            <IconoEngranaje size={20} />
+          </button>
         </div>
       </header>
 
       <main className="mx-auto px-3 py-3" style={{ maxWidth: ANCHO_PANTALLA }}>
-        {/* Usuario */}
-        <div className="mb-3">
-          <Selector
-            valor={usuario}
-            etiqueta="Usuario"
-            opciones={[
-              ...usuarios.map((u) => ({ valor: u.nombre, etiqueta: u.nombre })),
-              { valor: '+ Agregar usuario', etiqueta: '+ Agregar usuario', desactivado: false },
-            ]}
-            onCambio={onUsuarioCambio}
-          />
-        </div>
-
-        {abrirAgregarUsuario && (
-          <Modal abierto titulo="Nuevo usuario" onCerrar={() => setAbrirAgregarUsuario(false)}>
-            <div className="space-y-3">
-              <input
-                value={nuevoUsuario}
-                onChange={(e) => setNuevoUsuario(e.target.value)}
-                placeholder="Nombre del usuario"
-                className="w-full h-12 rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] text-[#1A1A1A] dark:text-[#F2F3F5] px-3 text-lg"
+        {/* ─── Tarjeta 1: ubicación + foto ─── */}
+        <div className="tarjeta-c p-3 mb-3">
+          <div className="flex gap-3">
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
+              <Selector
+                valor={sector}
+                placeholder="Sector"
+                icono={<IconoSector size={19} />}
+                opciones={SECTORES.map((s) => ({ valor: s.valor, etiqueta: s.etiqueta }))}
+                onCambio={onSectorCambio}
               />
-              <div className="flex gap-3">
-                <button onClick={agregarUsuarioHandler} className="flex-1 h-12 bg-[#1565C0] text-white rounded-xl font-bold">
-                  AGREGAR
-                </button>
-                <button
-                  onClick={() => setAbrirAgregarUsuario(false)}
-                  className="flex-1 h-12 border border-[#CBD5E1] dark:border-[#3A3F46] rounded-xl text-[#1A1A1A] dark:text-[#F2F3F5]"
-                >
-                  CANCELAR
-                </button>
-              </div>
-            </div>
-          </Modal>
-        )}
 
-        {/* Ubicación (izquierda) + FOTO (derecha) */}
-        <div className="flex gap-3 mb-3">
-          {/* Columna izquierda: sector, columna/casillero, fila, I C D */}
-          <div className="flex-1 min-w-0 space-y-2">
-            <Selector
-              valor={sector}
-              etiqueta="Sector"
-              opciones={SECTORES.map((s) => ({ valor: s.valor, etiqueta: s.etiqueta }))}
-              onCambio={onSectorCambio}
-            />
-
-            {sector === 'E' ? (
-              <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Casillero (1-10)</label>
+              {sector === 'E' ? (
                 <Selector
                   valor={String(casillero ?? '')}
-                  etiqueta=""
+                  placeholder="Casillero"
+                  icono={<IconoColumna size={19} />}
                   opciones={Array.from({ length: 10 }, (_, i: number) => ({ valor: String(i + 1), etiqueta: String(i + 1) }))}
                   onCambio={onCasilleroCambio}
                 />
-                {casillero === null && obligatoriosFaltan.includes('Casillero') && (
-                  <p className="text-xs text-[#E53935] mt-1">Obligatorio</p>
-                )}
-              </div>
-            ) : sector !== 'ESCOBILLAS' ? (
-              <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Columna (0-8)</label>
+              ) : sector !== 'ESCOBILLAS' ? (
                 <Selector
                   valor={String(columna ?? '')}
-                  etiqueta=""
+                  placeholder="Columna"
+                  icono={<IconoColumna size={19} />}
                   opciones={Array.from({ length: 9 }, (_, i: number) => ({ valor: String(i), etiqueta: String(i) }))}
                   onCambio={onColumnaCambio}
                 />
-                {columna === null && obligatoriosFaltan.includes('Columna') && (
-                  <p className="text-xs text-[#E53935] mt-1">Obligatorio</p>
-                )}
-              </div>
-            ) : (
-              <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Columna</label>
-                <div className="h-14 flex items-center px-3 bg-[#E5E7EB] dark:bg-[#2C3138] rounded-xl text-[#9CA3AF] dark:text-[#4B5563]">
-                  No aplica
-                </div>
-              </div>
-            )}
+              ) : null}
 
-            {/* Fila: no se muestra para Escobillas */}
-            {sector !== 'ESCOBILLAS' && (
-              <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Fila</label>
+              {sector !== 'ESCOBILLAS' && (
                 <div className="flex items-center gap-2">
                   <Selector
                     valor={String(fila ?? '')}
-                    etiqueta=""
+                    placeholder="Fila"
+                    icono={<IconoFila size={19} />}
                     opciones={
                       sector === 'E'
                         ? Array.from({ length: 12 }, (_, i: number) => ({ valor: String(i + 1), etiqueta: String(i + 1) }))
@@ -477,93 +412,90 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
                     }
                     onCambio={onFilaCambio}
                   />
-                  <div className="flex flex-col gap-1">
-                    <button
-                      onClick={() => flechaFila(-1)}
-                      className="flecha h-10 w-10 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold flex items-center justify-center active:scale-95"
-                    >
-                      ◀
+                  <div className="flex flex-col gap-1 flex-shrink-0">
+                    <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(-1)}>
+                      ▲
                     </button>
-                    <button
-                      onClick={() => flechaFila(1)}
-                      className="flecha h-10 w-10 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold flex items-center justify-center active:scale-95"
-                    >
-                      ▶
+                    <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(1)}>
+                      ▼
                     </button>
                   </div>
                 </div>
-                {fila === null && obligatoriosFaltan.includes('Fila') && (
-                  <p className="text-xs text-[#E53935] mt-1">Obligatorio</p>
-                )}
-              </div>
-            )}
+              )}
 
-            {mostrarICD && (
-              <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Posición (opcional)</label>
+              {mostrarICD && (
                 <div className="flex gap-2">
                   {(['I', 'C', 'D'] as const).map((p) => {
                     const sel = posicion === p;
                     return (
                       <button
                         key={p}
+                        type="button"
                         onClick={() => onPosicion(p)}
-                        className={`flex-1 h-12 rounded-xl text-lg font-bold transition-all ${
-                          sel
-                            ? 'bg-[#1565C0] text-white border border-[#1565C0] shadow-md'
-                            : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95'
-                        }`}
+                        className="btn-c flex-1"
+                        style={{
+                          height: '2.9rem',
+                          fontSize: '1rem',
+                          fontWeight: sel ? 800 : 600,
+                          background: sel ? 'var(--rojo)' : 'var(--tarjeta-suave)',
+                          color: sel ? '#FFFFFF' : 'var(--texto)',
+                          borderColor: sel ? 'var(--rojo)' : 'var(--borde)',
+                        }}
                       >
                         {p}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Columna derecha: foto + SACAR FOTO */}
-          <div className="w-[150px] flex-shrink-0">
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Foto</label>
-            <button
-              onClick={() => nFotos > 0 && abrirVisor(visorIndice)}
-              className="visor w-[150px] h-[150px] rounded-xl border-2 border-dashed border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] flex flex-col items-center justify-center overflow-hidden active:scale-95 transition-transform"
-            >
-              {foto1 ? (
-                foto1.id.startsWith('subida-') ? (
-                  <img
-                    src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <img src={foto1.storage_path} alt="" className="w-full h-full object-cover" />
-                )
-              ) : (
-                <>
-                  <span className="text-3xl">📷</span>
-                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1">Sin foto</span>
-                </>
               )}
-            </button>
+            </div>
 
-            {nFotos > 0 && (
-              <div className="text-xs text-center text-[#6B7280] dark:text-[#9CA3AF] mt-1">
-                {nFotos} {nFotos === 1 ? 'foto' : 'fotos'} · ‹ 1/{nFotos} ›
-              </div>
-            )}
-
-            <button
-              onClick={sacarFoto}
-              className="btn-sacar-foto w-full h-10 mt-2 rounded-xl bg-[#1565C0] text-white text-sm font-bold active:scale-95"
-            >
-              SACAR FOTO
-            </button>
+            {/* Foto */}
+            <div className="flex-shrink-0" style={{ width: 148 }}>
+              <button
+                type="button"
+                className="foto-caja w-full"
+                style={{ height: 148 }}
+                onClick={() => (nFotos > 0 ? abrirVisor(visorIndice) : sacarFoto())}
+              >
+                {foto1 ? (
+                  foto1.id.startsWith('subida-') ? (
+                    <img
+                      src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
+                      alt=""
+                      className="w-full h-full object-cover rounded-2xl"
+                    />
+                  ) : (
+                    <img src={foto1.storage_path} alt="" className="w-full h-full object-cover rounded-2xl" />
+                  )
+                ) : (
+                  <>
+                    <IconoImagen size={44} />
+                    <span className="mas">
+                      <span style={{ fontSize: '1.3rem', fontWeight: 800, lineHeight: 1 }}>+</span>
+                    </span>
+                    <span className="text-xs" style={{ fontWeight: 600 }}>
+                      Foto del artículo
+                    </span>
+                  </>
+                )}
+              </button>
+              <button type="button" className="btn-redondo w-full mt-2" onClick={sacarFoto}>
+                <IconoCamara size={18} />
+                <span className="text-xs" style={{ marginLeft: 4, fontWeight: 800 }}>
+                  SACAR FOTO
+                </span>
+              </button>
+              {nFotos > 0 && (
+                <div className="text-xs text-center mt-1 texto-sec">
+                  {nFotos} {nFotos === 1 ? 'foto' : 'fotos'}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* input de cámara: oculto, lo abre SACAR FOTO */}
+        {/* input oculto de cámara */}
         <input
           ref={inputCamaraRef}
           type="file"
@@ -574,135 +506,137 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
           style={{ display: 'none' }}
         />
 
-        {/* Sustitución aviso */}
+        {/* Aviso de sustitución */}
         {tieneSust && (
-          <div className="mb-2 p-2 rounded-xl bg-[#FFF7E6] border border-[#F59E0B] text-sm text-[#92400E]">
+          <div
+            className="mb-3 p-2 rounded-xl text-sm text-center"
+            style={{
+              background: 'var(--rojo-suave)',
+              border: '1px solid var(--rojo)',
+              color: 'var(--rojo)',
+              fontWeight: 700,
+            }}
+          >
             ARTÍCULO CON SUSTITUCIÓN — VERIFICAR EXCEL
           </div>
         )}
 
-        {/* Código */}
-        <div className="mb-3">
+        {/* ─── Tarjeta 2: código ─── */}
+        <div className="tarjeta-c p-3 mb-3">
           <div className="flex items-center gap-2">
             <input
               value={codigo}
               onChange={(e) => onCodigoCambio(e.target.value)}
               onBlur={confirmarCodigo}
-              placeholder="Código"
+              placeholder=""
               readOnly
-              className={`flex-1 h-14 rounded-xl border px-3 text-lg font-mono focus:outline-none ${
-                esVacio && !codigo
-                  ? 'bg-[#F5F6F8] dark:bg-[#1E2126] border-[#CBD5E1] dark:border-[#3A3F46] text-[#6B7280] dark:text-[#9CA3AF]'
-                  : 'bg-white dark:bg-[#1E2126] border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5]'
-              }`}
+              className="campo-c flex-1"
+              style={{ height: '3.4rem', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }}
             />
             <button
+              type="button"
+              className="btn-c btn-rojo"
+              style={{ height: '3.4rem', padding: '0 0.9rem', gap: '0.4rem' }}
               onClick={() => setTecladoAlfaAbierto(true)}
-              className="btn-teclado h-14 w-14 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] flex items-center justify-center active:scale-95"
             >
-              abc123
+              <IconoTeclado size={20} />
+              <span style={{ fontWeight: 800, fontSize: '0.85rem' }}>abc123</span>
             </button>
           </div>
-          {buscandoDescripcion && <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1">Buscando…</div>}
+          {buscandoDescripcion && <div className="text-xs mt-2 texto-sec">Buscando…</div>}
           {!buscandoDescripcion && !esVacio && !descripcionAuto && codigo && (
-            <div className="text-xs text-[#E53935] mt-1">No se encontró en el catálogo</div>
+            <div className="text-xs mt-2 texto-rojo">No se encontró en el catálogo</div>
           )}
         </div>
 
-        {/* Descripción automática */}
-        <div className="mb-3">
-          <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Descripción (automática)</label>
-          <div className={`h-14 rounded-xl border px-3 text-lg flex items-center ${
-            descripcionAuto
-              ? 'bg-white dark:bg-[#1E2126] border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5]'
-              : 'bg-[#F5F6F8] dark:bg-[#1E2126] border-transparent text-[#6B7280] dark:text-[#9CA3AF]'
-          }`}>
-            {descripcionAuto || '—'}
+        {/* ─── Tarjeta 3: descripción automática ─── */}
+        <div className="tarjeta-c p-3 mb-3">
+          <div
+            className="w-full rounded-xl flex items-center px-3"
+            style={{
+              height: '3.4rem',
+              background: 'var(--tarjeta-suave)',
+              border: '1px solid var(--borde)',
+              color: descripcionAuto ? 'var(--texto)' : 'var(--placeholder)',
+              fontWeight: descripcionAuto ? 600 : 500,
+              fontSize: '1rem',
+            }}
+          >
+            {descripcionAuto || 'Descripción (automática)'}
           </div>
         </div>
 
-        {/* Descripción a mano */}
-        <div className="mb-3">
-          <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Descripción a mano (opcional)</label>
+        {/* ─── Tarjeta 4: descripción a mano ─── */}
+        <div className="tarjeta-c p-3 mb-3">
           <textarea
             value={descripcionManual}
             onChange={(e) => setDescripcionManual(e.target.value)}
-            rows={2}
-            placeholder="Escribí acá…"
-            className="w-full h-20 rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] text-[#1A1A1A] dark:text-[#F2F3F5] p-3 resize-none focus:outline-none focus:border-[#1565C0] dark:focus:border-[#4C9AFF]"
+            rows={3}
+            placeholder="Descripción a mano (opcional)..."
+            className="campo-c"
+            style={{ height: '5.5rem', fontSize: '1rem' }}
           />
-        </div>
-
-        {/* Cantidad */}
-        <div className="mb-2">
-          <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-2">Cantidad</label>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => cambiarCantidad(-1)}
-                className="w-12 h-12 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
-              >
-                −
-              </button>
-              <button
-                onClick={abrirGrilla}
-                className="cantidad-cuadro h-12 w-24 rounded-xl border bg-white dark:bg-[#1E2126] border-[#CBD5E1] dark:border-[#3A3F46] px-2 text-center text-2xl font-bold text-[#1A1A1A] dark:text-[#F2F3F5]"
-              >
-                {cantidadTexto}
-              </button>
-              <button
-                onClick={() => cambiarCantidad(1)}
-                className="w-12 h-12 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
-              >
-                +
-              </button>
-            </div>
-            <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">Tocá el número para la grilla</span>
-          </div>
         </div>
       </main>
 
-      {/* Botones fijos abajo */}
-      <div className="fixed bottom-0 left-0 right-0 px-3 pb-3 pt-2 bg-[#F5F6F8] dark:bg-[#121417] border-t border-[#CBD5E1] dark:border-[#2C3138]">
-        <div className="mx-auto gap-3 flex" style={{ maxWidth: ANCHO_PANTALLA }}>
+      {/* ─── Barra inferior ─── */}
+      <div className="barra-bottom" style={{ justifyContent: 'space-between' }}>
+        <div style={{ maxWidth: ANCHO_PANTALLA, margin: '0 auto', display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%' }}>
+          <div className="cantidad-c">
+            <button type="button" onClick={() => cambiarCantidad(-1)}>
+              −
+            </button>
+            <button type="button" className="valor" onClick={abrirGrilla}>
+              {cantidad}
+            </button>
+            <button type="button" onClick={() => cambiarCantidad(1)}>
+              +
+            </button>
+          </div>
+
           <button
+            type="button"
             onClick={manejarGuardar}
             disabled={guardarEstado === 'guardando'}
-            className={`btn-guardar h-12 rounded-xl text-xl font-bold flex-1 transition-all ${
-              guardarEstado === 'guardado'
-                ? 'bg-[#C8E6C9] text-[#1B5E20] border border-[#81C784] shadow-md'
-                : guardarEstado === 'guardando'
-                ? 'bg-[#90CAF9] text-[#1565C0] opacity-90 cursor-not-allowed'
-                : 'bg-[#1565C0] text-white shadow-md'
-            }`}
+            className={guardarEstado === 'guardado' ? 'btn-c' : 'btn-c btn-rojo'}
+            style={{ width: '3.4rem', height: '3.4rem' }}
+            title="Guardar"
           >
-            {guardarEstado === 'guardando'
-              ? 'GUARDANDO…'
-              : guardarEstado === 'guardado'
-                ? 'GUARDADO ✔'
-                : 'GUARDAR'}
+            {guardarEstado === 'guardando' ? (
+              <span style={{ fontSize: '0.6rem', fontWeight: 800 }}>…</span>
+            ) : guardarEstado === 'guardado' ? (
+              <span style={{ color: 'var(--exito, #2E7D32)', fontWeight: 800, fontSize: '0.6rem' }}>OK</span>
+            ) : (
+              <IconoGuardar size={22} />
+            )}
           </button>
+
           <button
+            type="button"
             onClick={manejarVER}
-            className="btn-ver h-12 rounded-xl bg-white dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-xl font-bold text-[#1A1A1A] dark:text-[#F2F3F5] flex-1 active:scale-95"
+            className="btn-c"
+            style={{ height: '3.4rem', padding: '0 1rem', fontWeight: 800 }}
           >
             VER
           </button>
           <button
+            type="button"
             onClick={manejarSIG}
-            className="btn-sig h-12 rounded-xl bg-white dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-xl font-bold text-[#1A1A1A] dark:text-[#F2F3F5] flex-1 active:scale-95"
+            className="btn-c"
+            style={{ height: '3.4rem', padding: '0 1rem', fontWeight: 800 }}
           >
             SIG
           </button>
+
+          {guardarEstado === 'guardando' && (
+            <div className="barra-progreso-c" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, borderRadius: 0 }}>
+              <span />
+            </div>
+          )}
         </div>
-        {guardarEstado === 'guardando' && (
-          <div className="mx-auto mt-2 h-1 w-[200px] bg-[#1565C0] rounded-full overflow-hidden">
-            <div className="h-full bg-[#64B5F6] animate-[2s_barra_infinito_linear]" />
-          </div>
-        )}
       </div>
 
-      {/* Teclados y grilla */}
+      {/* ─── Teclados y grilla ─── */}
       {tecladoAlfaAbierto && (
         <TecladoAlfa
           valor={codigo}
@@ -711,31 +645,31 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             setTecladoAlfaAbierto(false);
             confirmarCodigo();
           }}
-          abierto={true}
+          abierto
         />
       )}
       {tecladoNumAbierto && (
         <TecladoNum
           valor={cantidad}
           onCambio={(v) => setCantidad(Number(v) || 1)}
-          onListo={cerrarTecladoNum}
-          abierto={true}
+          onListo={() => setTecladoNumAbierto(false)}
+          abierto
         />
       )}
       {grillaAbierta && (
         <GrillaCantidad
-          abierto={true}
+          abierto
           valor={cantidad}
           onSeleccionar={seleccionarCantidad}
           onCerrar={cerrarGrilla}
-          onAbrirTecladoNum={abrirTecladoNum}
+          onAbrirTecladoNum={() => setTecladoNumAbierto(true)}
         />
       )}
 
-      {/* Aviso duplicado */}
+      {/* ─── Duplicado ─── */}
       {duplicadoAbierto && duplicado && (
         <AvisoDuplicado
-          abierto={true}
+          abierto
           duplicado={duplicado}
           cantidadNueva={cantidad}
           onSumar={confirmarSumarDuplicado}
@@ -744,33 +678,87 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         />
       )}
 
-      {/* Preguntar antes de ir a VER/SIG */}
+      {/* ─── Elegir / agregar usuario ─── */}
+      {abrirAgregarUsuario && (
+        <Modal abierto titulo="Usuario" onCerrar={() => setAbrirAgregarUsuario(false)}>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              {usuarios.map((u) => {
+                const sel = u.nombre === usuario;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    className="btn-c w-full"
+                    style={{
+                      height: '3.2rem',
+                      justifyContent: 'flex-start',
+                      padding: '0 1rem',
+                      fontWeight: sel ? 800 : 500,
+                      background: sel ? 'var(--rojo)' : 'var(--tarjeta-suave)',
+                      color: sel ? '#FFFFFF' : 'var(--texto)',
+                      borderColor: sel ? 'var(--rojo)' : 'var(--borde)',
+                    }}
+                    onClick={() => {
+                      onUsuarioCambio(u.nombre);
+                      setAbrirAgregarUsuario(false);
+                    }}
+                  >
+                    {u.nombre}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2" style={{ borderTop: '1px solid var(--borde)', paddingTop: '0.75rem' }}>
+              <input
+                value={nuevoUsuario}
+                onChange={(e) => setNuevoUsuario(e.target.value)}
+                placeholder="Nombre del usuario"
+                className="campo-c flex-1"
+                style={{ height: '3rem' }}
+              />
+              <button type="button" className="btn-c btn-rojo" style={{ height: '3rem', padding: '0 0.9rem' }} onClick={agregarUsuarioHandler}>
+                AGREGAR
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ─── Preguntar antes de ir a VER/SIG ─── */}
       {verPregunta && (
         <Modal abierto titulo="¿Guardar antes de continuar?" onCerrar={() => setVerPregunta(false)}>
-          <div className="p-4 text-center">
-            <p className="mb-4">Hay datos cargados en la pantalla. ¿Querés guardarlos antes de ir a VER?</p>
-            <div className="flex gap-3">
+          <div className="text-center">
+            <p className="mb-4 texto-medio">Hay datos cargados en la pantalla. ¿Querés guardarlos antes de ir a VER?</p>
+            <div className="flex flex-col gap-2">
               <button
+                type="button"
+                className="btn-c btn-rojo w-full"
+                style={{ height: '3rem' }}
                 onClick={() => {
                   manejarGuardar();
                   setVerPregunta(false);
                 }}
-                className="flex-1 h-12 bg-[#1565C0] text-white rounded-xl font-bold"
               >
                 GUARDAR
               </button>
               <button
+                type="button"
+                className="btn-c w-full"
+                style={{ height: '3rem' }}
                 onClick={() => {
                   setVerPregunta(false);
                   window.dispatchEvent(new CustomEvent('ir-a-ver-sin-guardar'));
                 }}
-                className="flex-1 h-12 bg-white dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] rounded-xl text-[#1A1A1A] dark:text-[#F2F3F5] font-bold"
               >
                 SEGUIR SIN GUARDAR
               </button>
               <button
+                type="button"
+                className="btn-c w-full"
+                style={{ height: '3rem', background: 'transparent', border: 'none' }}
                 onClick={() => setVerPregunta(false)}
-                className="flex-1 h-12 bg-transparent text-[#6B7280] dark:text-[#9CA3AF] rounded-xl font-bold"
               >
                 CANCELAR
               </button>
@@ -779,10 +767,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         </Modal>
       )}
 
-      {/* Visor de fotos */}
+      {/* ─── Visor de fotos ─── */}
       {visorAbierto && nFotos > 0 && (
-        <Modal abierto onCerrar={cerrarVisor} claseFondo="bg-black/80">
-          <div className="p-4 flex flex-col items-center gap-4">
+        <Modal abierto onCerrar={cerrarVisor} ancho="26rem">
+          <div className="flex flex-col items-center gap-4">
             <VisorFotos
               fotos={todasLasFotos()}
               indice={visorIndice}
@@ -798,17 +786,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
                 setVisorIndice(Math.max(0, visorIndice - 1));
                 if (todasLasFotos().length <= 1) cerrarVisor();
               }}
-              ancho={300}
-              alto={400}
             />
-            <div className="flex gap-3">
-              <button
-                onClick={cerrarVisor}
-                className="px-6 py-3 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] font-bold"
-              >
-                CERRAR
-              </button>
-            </div>
+            <button type="button" className="btn-c" style={{ padding: '0.6rem 1.6rem' }} onClick={cerrarVisor}>
+              CERRAR
+            </button>
           </div>
         </Modal>
       )}

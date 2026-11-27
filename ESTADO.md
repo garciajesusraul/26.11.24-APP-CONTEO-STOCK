@@ -6,43 +6,54 @@ App web para celular (y PC) para contar stock en un depósito. Cada operario car
 
 Dos pantallas:
 1. **CARGA** — se registra el conteo.
-2. **VER** — se revisa, se busca, se edita y se borra. En compu se ve como tabla.
+2. **VER** — se revisa, se busca, se edita y se borra. En compa se ve como tabla.
 
 ## Cómo está armado
 
-- **Frontend:** Vite 6 + React 18 + TypeScript + CSS propio.
+- **Frontend:** Vite 6 + React 18 + TypeScript + CSS propio (`src/estilos.css`, sin Tailwind).
 - **Datos:** Supabase (proyecto `uwsrekhbcpccutipuwiz`).
 - **Claves:** puestas DIRECTO en `src/lib/supabase.ts` (el Worker de Cloudflare no acepta variables de entorno para sitios estáticos). La clave es pública por diseño; la protección la da Supabase RLS.
 - **Hosting:** Cloudflare Worker (NO Pages):
   - Producción: `https://26-11-24-app-conteo-stock.garciajesusraul.workers.dev`
-  - Local para pruebas: `http://localhost:5173` (o `http://192.168.9.12:5173` desde el celular en el mismo WiFi)
+  - Local: `http://localhost:5173` (o `http://192.168.9.12:5173` desde el celular en el mismo WiFi)
 - **Excel:** ExcelJS por CDN en `index.html`.
 
 ## Qué funciona hoy (verificado)
 
 - App desplegada y andando en Cloudflare.
-- Usuarios cargan desde Supabase (Marco, Martín, Nicolás, Raúl).
-- Catálogo: 128.168 artículos. Verificado `90915YZZD2` → `FILTRO ACEITE`.
-- Sustituciones: 15.204 códigos.
-- Teclado alfanumérico propio mejorado: ahora ocupa la pantalla completa en grilla (números arriba, letras abajo, BORRAR/ESPACIO/LIMPIAR/LISTO) y **acepta el teclado físico de la PC**. El usuario lo aprobó.
-- Teclado numérico propio igual.
-- Selectores de sector/columna/fila, posición I/C/D, botones GUARDAR/VER/SIG.
-- Pantalla VER con buscador, últimos 50 + Cargar más, tarjetas en celular y tabla en PC.
+- Usuarios desde Supabase: Marco, Martín, Nicolás, Raúl.
+- Catálogo 128.168 artículos (`90915YZZD2` → `FILTRO ACEITE`). Sustituciones 15.204.
+- Pantalla CARGA con el layout del dibujo del usuario:
+  - Usuario arriba (ancho completo)
+  - Sector / Columna a la izquierda, **cuadro de FOTO arriba a la derecha** con `SACAR FOTO` debajo
+  - Fila con flechas ◀ ▶ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
+  - Posición I / C / D
+  - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)
+  - Cantidad **arranca en 1**; flechas ± y grilla 1-50 / 51-100
+  - Descripción automática y a mano
+  - Botones fijos GUARDAR / VER / SIG
+- Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
+  - **Exportar a Excel** (con fotos, para WhatsApp)
+  - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
+  - **Tamaño de letra como desplegable**
+- Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.
+- Pantalla VER: buscador en vivo, últimos 50 + `Cargar más`, tarjetas en celular y tabla en PC, botón ⚙ de Opciones.
 
-## PENDIENTE PARA MAÑANA (en orden)
+## Estilo nuevo (diseño de referencia `ultima.png`)
 
-1. **Achicar la pantalla 1 centímetro de alto** (lo pidió al final).
-2. **El botón de Opciones (⚙) no funciona.** En `Carga.tsx` quedó `onClick={() => {}}` porque el estado del panel vive en `App.tsx`. Hay que pasar un callback de `App.tsx` a `Carga.tsx` para abrir el `PanelOpciones`.
-3. **Foto en su lugar del dibujo:** el cuadro de la foto debe ir arriba a la derecha, al lado de SECTOR/COLUMNA/FILA (hoy quedó abajo). Sacar FOTO va justo debajo del cuadro de foto.
-4. **Sector Escobillas: ocultar FILA** (hoy se muestra desactivada, debe no aparecer).
-5. **Botón SACAR FOTO debe abrir la cámara** del celular (hoy no hace nada). Usar un `ref` al `<input type="file" capture="environment">` y hacerle `.click()`.
-6. **Cantidad arranca en 1** (hoy arranca vacía y el `+` lleva a 2).
-7. **La pantalla más angosta:** pidió "7 milímetros menos ancha". `max-w-[520px]` → bajar a unos `490px`.
+- Barra superior NEGRA (`--barra: #17181C`), tarjeta BLANCA, acento ROJO (`--rojo: #E4002B`).
+- Iconos custom en `src/comp/Iconos.tsx` (SVG propio, sin emojis en botones nuevos).
+- Nuevas clases CSS en `src/estilos.css`: `.tarjeta-c`, `.btn-c`, `.btn-rojo`, `.btn-redondo`, `.foto-caja`, `.barra-top`, `.barra-bottom`, `.cantidad-c`, `.tecla-c`, `.modal-fondo/.modal-caja/.modal-cabecera/.modal-cuerpo`, `.pantalla-completa`, `.barra-progreso-c`, `.grid-cols-5`, etc.
+
+## Notas técnicas importantes
+
+- El servidor de desarrollo de Vite **se quedó con CSS viejo** una vez (el navegador tenía 131 reglas y no aplicaba `max-w-md`). Se arregló matiendo el proceso de Vite y levantándolo de nuevo. **Si una clase nueva no aplica, reiniciar el dev server.**
+- Las clases CSS útiles (Tailwind-like, hechas a mano) están en `src/estilos.css`: `.grid-cols-N`, `.max-w-md`, `.items-center`, colores semánticos, etc. Cuando se agregue una clase nueva al JSX, verificar que exista en el CSS.
 
 ## Cómo probarlo
 
 ```powershell
-cmd /c npm run dev     # abre en http://localhost:5173
+cmd /c npm run dev     # http://localhost:5173
 cmd /c npm run build   # compilar (debe pasar sin errores)
 ```
 
@@ -50,10 +61,11 @@ cmd /c npm run build   # compilar (debe pasar sin errores)
 
 GitHub privado: `https://github.com/garciajesusraul/26.11.24-APP-CONTEO-STOCK.git`
 Rama `main`. Commits recientes:
+- `42c74be` ajustes de pantalla CARGA, teclados, opciones con desplegable de letra
 - `fe6c527` claves Supabase directo en el código
 - `0324cde` Vite 6 para Cloudflare
 - `f954adf` Fase 1: esqueleto completo
 
 ## Última actualización
 
-26/11/2026 · RAUL26 — App desplegada y funcionando. Teclado propio reescrito y aprobado por el usuario. Quedan 7 ajustes de la pantalla CARGA anotados arriba para la próxima sesión.
+27/11/2026 · RAUL26 — App desplegada y funcionando. Estilo nuevo aplicado (barra negra, tarjetas blancas, rojo). Modo claro/oscuro ahora es desplegable y verificado que funciona. Lista de usuarios en modal al tocar el chip. Build limpio sin errores. Pendiente: que el usuario confirme en el celular y pruebe la cámara y VER.

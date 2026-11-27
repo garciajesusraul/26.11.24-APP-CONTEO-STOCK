@@ -15,8 +15,6 @@ export function GrillaCantidad({
   onCerrar,
   onAbrirTecladoNum,
 }: GrillaCantidadProps) {
-  if (!abierto) return null;
-
   const [rango, setRango] = useState<'1-50' | '51-100'>('1-50');
 
   const numeros = rango === '1-50' ? Array.from({ length: 50 }, (_, i) => i + 1) : Array.from({ length: 50 }, (_, i) => i + 51);
@@ -32,54 +30,67 @@ export function GrillaCantidad({
     return () => document.removeEventListener('keydown', cerrarTecla);
   }, [cerrarTecla]);
 
+  if (!abierto) return null;
+
   return (
-    <div className="grilla fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#121417]/95 backdrop-blur-md p-2">
-      <div className="grilla-panel w-full max-w-md max-h-[95dvh] bg-white dark:bg-[#121417] rounded-2xl shadow-2xl border border-[#2C3138] dark:border-[#3A3F46] flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-[#E5E7EB] dark:border-[#2C3138] flex items-center justify-between">
-          <div className="text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5]">Cantidad</div>
-          <div className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">
-            {rango === '1-50' ? '1 a 50' : '51 a 100'}
+    <div className="pantalla-completa items-center justify-center p-2">
+      <div
+        className="tarjeta-c w-full max-w-md flex flex-col overflow-hidden"
+        style={{ maxHeight: '90dvh', boxShadow: 'var(--sombra-fuerte)' }}
+      >
+        {/* Cabecera */}
+        <div className="p-3 border-b flex items-center justify-between">
+          <div className="text-lg font-bold" style={{ color: 'var(--texto)' }}>
+            Cantidad
           </div>
+          <div className="text-sm texto-sec">{rango === '1-50' ? '1 a 50' : '51 a 100'}</div>
         </div>
 
+        {/* Números */}
         <div className="flex-1 overflow-y-auto p-3">
           <div className="grid grid-cols-5 gap-3">
-            {numeros.map((n) => {
-              const sel = valor === n;
-              return (
-                <button
-                  key={n}
-                  onClick={() => onSeleccionar(n)}
-                  className={`tecla-numero h-16 rounded-2xl text-2xl font-bold active:scale-95 transition-all ${
-                    sel
-                      ? 'bg-[#1565C0] text-white border border-[#1565C0] shadow-md'
-                      : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] hover:bg-[#E5E7EB] dark:hover:bg-[#2A303A]'
-                  }`}
-                >
-                  {n}
-                </button>
-              );
-            })}
+            {numeros.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onSeleccionar(n)}
+                className={`tecla-grilla${valor === n ? ' activa' : ''}`}
+              >
+                {n}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 p-3 border-t border-[#E5E7EB] dark:border-[#2C3138]">
+        {/* Acciones */}
+        <div className="grid grid-cols-2 gap-3 p-3 border-t">
           <button
+            type="button"
             onClick={() => setRango(rango === '1-50' ? '51-100' : '1-50')}
-            className="tecla h-14 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-sm text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
+            className="btn-c"
+            style={{ height: '3rem', fontSize: '0.95rem' }}
           >
             {rango === '1-50' ? '51 a 100' : '1 a 50'}
           </button>
           <button
+            type="button"
             onClick={onAbrirTecladoNum}
-            className="tecla h-14 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-sm text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
+            className="btn-c"
+            style={{ height: '3rem', fontSize: '0.95rem' }}
           >
             Otro número
           </button>
         </div>
-        <button onClick={onCerrar} className="btn-cerrar w-full h-12 bg-[#1565C0] text-white text-lg font-bold rounded-xl active:opacity-90 transition-opacity">
-          CERRAR
-        </button>
+        <div className="p-3 pt-0">
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="btn-c btn-rojo w-full"
+            style={{ height: '3.2rem', fontSize: '1.05rem' }}
+          >
+            CERRAR
+          </button>
+        </div>
       </div>
     </div>
   );

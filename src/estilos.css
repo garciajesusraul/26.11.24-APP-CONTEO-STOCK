@@ -534,6 +534,78 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   animation: barra-infinito 1.1s ease-in-out infinite;
 }
 
+/* Utilidades varias */
+.object-cover { object-fit: cover; }
+.object-contain { object-fit: contain; }
+.h-8 { height: 2rem; }
+.w-8 { width: 2rem; }
+.h-10 { height: 2.5rem; }
+.w-10 { width: 2.5rem; }
+.h-12 { height: 3rem; }
+.w-12 { width: 3rem; }
+.h-14 { height: 3.5rem; }
+.h-16 { height: 4rem; }
+.h-20 { height: 5rem; }
+.h-24 { height: 6rem; }
+.w-20 { width: 5rem; }
+.h-full { height: 100%; }
+.min-h-100dvh { min-height: 100dvh; }
+.block { display: block; }
+.text-left { text-align: left; }
+.ml-auto { margin-left: auto; }
+.p-1 { padding: 0.25rem; }
+.p-6 { padding: 1.5rem; }
+.pb-3 { padding-bottom: 0.75rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-6 { margin-top: 1.5rem; }
+.pr-4 { padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.border-collapse { border-collapse: collapse; }
+.font-semibold { font-weight: 600; }
+.underline { text-decoration: underline; }
+
+/* Tecla grande de la grilla de cantidad */
+.tecla-grilla {
+  height: 3.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta-suave);
+  color: var(--texto);
+  font-size: 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.06s ease, background 0.12s ease;
+}
+.tecla-grilla:active { transform: scale(0.94); background: var(--borde); }
+.tecla-grilla.activa {
+  background: var(--rojo);
+  border-color: var(--rojo);
+  color: #FFFFFF;
+}
+
+/* Botón + de la foto */
+.foto-mas {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 9999px;
+  background: var(--rojo);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(228, 0, 43, 0.35);
+  flex-shrink: 0;
+}
+.foto-mas:active { transform: scale(0.92); }
+
 /* Botón/tecla del teclado */
 .tecla-c {
   height: 3rem;

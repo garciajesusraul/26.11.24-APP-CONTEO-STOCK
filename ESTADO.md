@@ -25,8 +25,9 @@ Dos pantallas:
 - Catálogo 128.168 artículos (`90915YZZD2` → `FILTRO ACEITE`). Sustituciones 15.204.
 - Pantalla CARGA con el layout del dibujo del usuario:
   - Usuario arriba (ancho completo)
-  - Sector / Columna a la izquierda, **cuadro de FOTO arriba a la derecha** con `SACAR FOTO` debajo
-  - Fila con flechas ◀ ▶ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
+  - Sector / Columna a la izquierda, **cuadro de FOTO arriba a la derecha** (170 x 196 px)
+  - La foto se saca con el botón **+** rojo que está dentro del cuadro (abre la cámara directo). **NO hay más botón "SACAR FOTO"**. Tocar la foto ya cargada abre el visor.
+  - Fila con flechas ▲ ▼ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
   - Posición I / C / D
   - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)
   - Cantidad **arranca en 1**; flechas ± y grilla 1-50 / 51-100
@@ -38,6 +39,7 @@ Dos pantallas:
   - **Tamaño de letra como desplegable**
 - Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.
 - Pantalla VER: buscador en vivo, últimos 50 + `Cargar más`, tarjetas en celular y tabla en PC, botón ⚙ de Opciones.
+- Grilla de cantidad (1-50 / 51-100): reescrita con el estilo nuevo, **fondo sólido** (panel blanco + teclas grises, el elegido en rojo). Antes usaba clases de Tailwind viejas y por eso se veía transparente.
 
 ## Estilo nuevo (diseño de referencia `ultima.png`)
 
@@ -50,6 +52,7 @@ Dos pantallas:
 - El servidor de desarrollo de Vite **se quedó con CSS viejo** una vez (el navegador tenía 131 reglas y no aplicaba `max-w-md`). Se arregló matiendo el proceso de Vite y levantándolo de nuevo. **Si una clase nueva no aplica, reiniciar el dev server.**
 - Las clases CSS útiles (Tailwind-like, hechas a mano) están en `src/estilos.css`: `.grid-cols-N`, `.max-w-md`, `.items-center`, colores semánticos, etc. Cuando se agregue una clase nueva al JSX, verificar que exista en el CSS.
 - **Problema del deploy: la app en la nube (workers.dev) está dando 404** desde hace un rato. Se investigó: hay un **incidente activo de Cloudflare sobre Workers** (estado: identified, fix en camino, started 2026-11-10). El status oficial dice que los Workers ya desplegados "no se ven afectados" pero la URL actual responde 404 igual. Pendiente: re-chequear la URL cuando pase el fix / si sigue igual, reinstalar el worker. Mientras tanto, la app **sí funciona en local** (localhost:5173).
+- **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. Varios archivos (`src/pantallas/Ver.tsx`, `src/comp/AvisoDuplicado.tsx`, `src/comp/EditorRegistro.tsx`, `src/App.tsx` en la pantalla de exportar) siguen usando clases tipo `bg-white`, `text-[#1565C0]`, `dark:bg-...` que **no existen** en el CSS, por eso esas pantallas salen sin fondo. Hay que reescribirlas con las clases del diseño nuevo (`.tarjeta-c`, `.btn-c`, `.btn-rojo`, `.tabla-c`, etc.). La grilla de cantidad ya se corrigió.
 
 ## Cómo probarlo
 
@@ -69,4 +72,4 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-27/11/2026 · RAUL26 — App desplegada y funcionando. Estilo nuevo aplicado (barra negra, tarjetas blancas, rojo). Modo claro/oscuro ahora es desplegable y verificado que funciona. Lista de usuarios en modal al tocar el chip. Build limpio sin errores. Pendiente: que el usuario confirme en el celular y pruebe la cámara y VER.
+27/11/2026 · RAUL26 — Grilla de cantidad con fondo sólido (rehecha con el estilo nuevo). Foto: se saca con el botón + (se eliminó el botón SACAR FOTO) y el cuadro quedó más grande (170 x 196). Build limpio. Pendiente: arreglar el estilo de VER, aviso de duplicado y editor de registro (siguen con clases viejas de Tailwind) y re-chequear el 404 de la URL en la nube.

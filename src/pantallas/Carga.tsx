@@ -25,7 +25,6 @@ import {
   IconoUsuario,
   IconoTeclado,
   IconoGuardar,
-  IconoCamara,
   IconoImagen,
 } from '../comp/Iconos';
 import type { Usuario } from '../lib/tipos';
@@ -451,41 +450,56 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             </div>
 
             {/* Foto */}
-            <div className="flex-shrink-0" style={{ width: 148 }}>
-              <button
-                type="button"
+            <div className="flex-shrink-0" style={{ width: 170 }}>
+              <div
                 className="foto-caja w-full"
-                style={{ height: 148 }}
+                style={{ height: 196, position: 'relative', overflow: 'hidden' }}
                 onClick={() => (nFotos > 0 ? abrirVisor(visorIndice) : sacarFoto())}
               >
                 {foto1 ? (
-                  foto1.id.startsWith('subida-') ? (
-                    <img
-                      src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
-                      alt=""
-                      className="w-full h-full object-cover rounded-2xl"
-                    />
-                  ) : (
-                    <img src={foto1.storage_path} alt="" className="w-full h-full object-cover rounded-2xl" />
-                  )
+                  <>
+                    {foto1.id.startsWith('subida-') ? (
+                      <img
+                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
+                        alt=""
+                        className="w-full h-full object-cover rounded-2xl"
+                      />
+                    ) : (
+                      <img src={foto1.storage_path} alt="" className="w-full h-full object-cover rounded-2xl" />
+                    )}
+                    <button
+                      type="button"
+                      className="foto-mas"
+                      title="Sacar otra foto"
+                      style={{ position: 'absolute', right: 10, bottom: 10 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        sacarFoto();
+                      }}
+                    >
+                      <span style={{ fontSize: '1.4rem', fontWeight: 800, lineHeight: 1 }}>+</span>
+                    </button>
+                  </>
                 ) : (
                   <>
                     <IconoImagen size={44} />
-                    <span className="mas">
-                      <span style={{ fontSize: '1.3rem', fontWeight: 800, lineHeight: 1 }}>+</span>
-                    </span>
+                    <button
+                      type="button"
+                      className="foto-mas"
+                      title="Sacar foto"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        sacarFoto();
+                      }}
+                    >
+                      <span style={{ fontSize: '1.4rem', fontWeight: 800, lineHeight: 1 }}>+</span>
+                    </button>
                     <span className="text-xs" style={{ fontWeight: 600 }}>
                       Foto del artículo
                     </span>
                   </>
                 )}
-              </button>
-              <button type="button" className="btn-redondo w-full mt-2" onClick={sacarFoto}>
-                <IconoCamara size={18} />
-                <span className="text-xs" style={{ marginLeft: 4, fontWeight: 800 }}>
-                  SACAR FOTO
-                </span>
-              </button>
+              </div>
               {nFotos > 0 && (
                 <div className="text-xs text-center mt-1 texto-sec">
                   {nFotos} {nFotos === 1 ? 'foto' : 'fotos'}

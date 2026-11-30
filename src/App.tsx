@@ -4,6 +4,7 @@ import { cargarAjustes, guardarTema, guardarEscala, Tema, Escala } from './lib/a
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
 import { PanelOpciones } from './comp/PanelOpciones';
+import { IconoExcel } from './comp/Iconos';
 
 export default function App() {
   // Los ajustes se leen una sola vez, al arrancar (así no se pisan con el valor inicial)
@@ -62,7 +63,7 @@ export default function App() {
   };
 
   return (
-    <div className="app min-h-screen transition-colors duration-300">
+    <div className="app min-h-100dvh">
       {pantalla === 'carga' ? (
         <Carga onAbrirOpciones={() => setAbrirOpciones(true)} />
       ) : (
@@ -82,11 +83,25 @@ export default function App() {
       )}
 
       {exportando && (
-        <div className="export-overlay fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#121417]/80 backdrop-blur-sm">
-          <div className="export-card bg-white dark:bg-[#1E2126] rounded-2xl p-6 shadow-2xl border border-[#2C3138] dark:border-[#3A3F46]">
-            <div className="text-2xl mb-2">📊</div>
-            <div className="text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] mb-2">Exportando a Excel</div>
-            {exportProgreso && <div className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">{exportProgreso}</div>}
+        <div className="modal-fondo">
+          <div className="velo" />
+          <div className="modal-caja" style={{ maxWidth: '22rem' }}>
+            <div className="modal-cuerpo">
+              <div className="flex flex-col items-center gap-3">
+                <span className="texto-rojo flex">
+                  <IconoExcel size={36} />
+                </span>
+                <div style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--texto)' }}>Exportando a Excel</div>
+                {exportProgreso && (
+                  <div className="text-sm texto-medio text-center" style={{ fontWeight: 600 }}>
+                    {exportProgreso}
+                  </div>
+                )}
+                <div className="barra-progreso-c w-full" style={{ marginTop: '0.4rem' }}>
+                  <span />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

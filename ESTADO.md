@@ -25,8 +25,9 @@ Dos pantallas:
 - Catálogo 128.168 artículos (`90915YZZD2` → `FILTRO ACEITE`). Sustituciones 15.204.
 - Pantalla CARGA con el layout del dibujo del usuario:
   - Usuario arriba (ancho completo)
-  - Sector / Columna a la izquierda, **cuadro de FOTO arriba a la derecha** (170 x 196 px)
+  - App de **450 px de ancho** (medido del screenshot del usuario), cuadro de **FOTO arriba a la derecha de 200 x 235 px**, columna izquierda más angosta (como el screenshot)
   - La foto se saca con el botón **+** rojo que está dentro del cuadro (abre la cámara directo). **NO hay más botón "SACAR FOTO"**. Tocar la foto ya cargada abre el visor.
+  - Título de la barra: **TOYOTA STOCK**, con el logo de Toyota (`public/logo-toyota.png`, 506x330, 27 KB, recortado del archivo que eligió el usuario). También está en el título de la pestaña (`index.html`).
   - Fila con flechas ▲ ▼ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
   - Posición I / C / D
   - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)
@@ -38,8 +39,16 @@ Dos pantallas:
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
   - **Tamaño de letra como desplegable**
 - Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.
-- Pantalla VER: buscador en vivo, últimos 50 + `Cargar más`, tarjetas en celular y tabla en PC, botón ⚙ de Opciones. (OJO: el ESTILO está roto, ver notas abajo.)
+- Pantalla VER: **rehecha con el estilo nuevo**. Buscador en vivo, últimos 50 + `Cargar más`, tabla en PC, y en el celular **fichas compactas de 128 px** (foto chica de 3.4rem flotando a la izquierda, el texto la rodea) con botones **Editar** y **Eliminar** en cada ficha. Editar abre el editor y Eliminar borra el registro (con confirmación). Verificado: editar abre, eliminar borra, las miniaturas de foto se ven.
 - Grilla de cantidad (1-50 / 51-100): reescrita con el estilo nuevo, **fondo sólido** (panel blanco + teclas grises, el elegido en rojo). Antes usaba clases de Tailwind viejas y por eso se veía transparente.
+- **Bichos de la foto y de VER, todos corregidos y verificados (30/11/2026):**
+  - `subirFoto` subía el archivo al almacenamiento pero **no anotaba la foto en la tabla `fotos`** → no se veía ninguna miniatura. Ahora inserta la fila (`registro_id`, `storage_path`, `orden`).
+  - La consulta pedía `fotos(orden)` y traía **solo el orden**, no la ruta → las fotos salían "undefined". Ahora pide `fotos(orden, storage_path)`.
+  - `obtenerRegistro` usaba `fotos(order by orden asc)`, que es sintaxis inválida (error 400) → **por eso el botón EDITAR no abría nada**. Ahora usa `fotos(orden, storage_path)` y ordena en JS.
+  - El buscador filtraba con `.or(...)` sobre `descripcion_auto/descripcion_manual`, que son NULL en los registros sin descripción → esos registros **desaparecían de la lista**. Ahora, sin texto de búsqueda, se muestran todos.
+  - El input de la cámara tenía `multiple` (el flujo de cámara de algunos Android no cierra bien con `multiple`) y abría el visor automáticamente después de sacar. Ahora: una foto por vez, sin abrir el visor (se ve directo en el cuadro).
+  - Las 3 fotos que ya estaban en el almacenamiento sin anotar se recuperaron con un INSERT directo a la tabla `fotos`.
+- **Aviso de duplicado** y **editor de registros**: rehechos con el estilo nuevo (usan el `Modal` y las clases nuevas).
 - Teclado del código (`abc123`): ahora es tipo **QWERTY de celular** (fila de números arriba, QWERTYUIOP / ASDFGHJKLÑ / ZXCVBNM), ocupa **todo el ancho** de la pantalla. Abajo: **LIMPIAR** (chico) — **ESPACIO** (ancho, al medio) — **⌫** (chico, a la derecha). Sigue aceptando el teclado físico de la PC.
   - La aclaración de abajo del visor quedó como **"Sin guiones ni símbolos"**, al doble de grande (1.5rem).
   - En compu se muestra como panel centrado de 430 x 660 (no estirado).
@@ -55,14 +64,21 @@ Dos pantallas:
 - El servidor de desarrollo de Vite **se quedó con CSS viejo** una vez (el navegador tenía 131 reglas y no aplicaba `max-w-md`). Se arregló matiendo el proceso de Vite y levantándolo de nuevo. **Si una clase nueva no aplica, reiniciar el dev server.**
 - Las clases CSS útiles (Tailwind-like, hechas a mano) están en `src/estilos.css`: `.grid-cols-N`, `.max-w-md`, `.items-center`, colores semánticos, etc. Cuando se agregue una clase nueva al JSX, verificar que exista en el CSS.
 - **Problema del deploy: la app en la nube (workers.dev) está dando 404** desde hace un rato. Se investigó: hay un **incidente activo de Cloudflare sobre Workers** (estado: identified, fix en camino, started 2026-11-10). El status oficial dice que los Workers ya desplegados "no se ven afectados" pero la URL actual responde 404 igual. Pendiente: re-chequear la URL cuando pase el fix / si sigue igual, reinstalar el worker. Mientras tanto, la app **sí funciona en local** (localhost:5173).
-- **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. Varios archivos (`src/pantallas/Ver.tsx`, `src/comp/AvisoDuplicado.tsx`, `src/comp/EditorRegistro.tsx`, `src/App.tsx` en la pantalla de exportar) siguen usando clases tipo `bg-white`, `text-[#1565C0]`, `dark:bg-...` que **no existen** en el CSS, por eso esas pantallas salen sin fondo. Hay que reescribirlas con las clases del diseño nuevo (`.tarjeta-c`, `.btn-c`, `.btn-rojo`, `.tabla-c`, etc.). La grilla de cantidad ya se corrigió.
+- **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. **TODOS los componentes fueron reescritos con el estilo nuevo** (30/11/2026): VER, aviso de duplicado, editor de registros, grilla, teclados, modal. Quedan por revisar a ojo: la pantalla de exportar (en `App.tsx`) y el panel de opciones (funcionales, estilo sin repasar).
+
+## Hecho el lunes 30/11/2026 (verificado en local)
+
+- Logo de Toyota + título TOYOTA STOCK.
+- La app quedó de 450 px de ancho y el cuadro de foto de 200 x 235 (medido del screenshot del usuario).
+- Corregidos y verificados 5 bichos: foto que no se anotaba en la base, ruta de foto que no se pedía en la consulta, EDITAR que no abría (consulta mal armada), registros sin descripción que no aparecían, y el flujo de la cámara (`multiple`).
+- VER rehecha: fichas compactas de 128 px con la foto chica flotando, botones Editar y Eliminar que funcionan.
+- Aviso de duplicado y editor rehechos con el estilo nuevo.
+- Las 3 fotos viejas que estaban sin anotar se recuperaron en la base.
 
 ## Pendiente para el lunes (anotado el 27/11/2026)
 
-1. **BUG de la FOTO (lo probó el usuario en el celular):** al tocar el **+** se abre la cámara, saca la foto, pero **la foto no aparece en el cuadro de vista previa** de la pantalla principal. Hips: puede ser el `multiple` del input de cámara (en algunos Android el flujo de cámara con `multiple` no cierra/devuelve bien el archivo), o que la página se suspende al abrir la cámara y se pierde el estado. A probar: sacar el `multiple`, no autoabrir el visor después de sacar (mostrar la foto directo en el cuadro), y guardar la URL de la vista previa en estado (hoy se crea una nueva en cada render).
-2. **Dimensiones de la pantalla CARGA:** el usuario mandó un screenshot de cómo las quiere (app más angosta; el cuadro de la foto más grande; los textos de los selectores se recortan tipo "Se...", "Co...", "Fila"). Ajustar `ANCHO_PANTALLA` (hoy 500) y el tamaño del cuadro de foto (hoy 170 x 196).
-3. **Título y logo:** el título de la barra de arriba tiene que decir **"TOYOTA STOCK"** (hoy dice "26.11 APP CONTEO STOCK") y llevar el **logo de Toyota**. Assets del usuario en `C:\Users\Usuario\Downloads\`: `LOGO TOYOTA ADMIN (1).png`, `LOGO TOYOTA ADMIN (1).svg` (el SVG es de 960x540 con fondo negro y el logo en blanco). El título de la pestaña está en `index.html`.
-4. Arreglar el estilo de VER, aviso de duplicado y editor de registro (clases viejas de Tailwind).
+*(Los puntos 1, 2, 3 y 4 quedaron hechos el 30/11. Queda solo el 5.)*
+
 5. Re-chequear el 404 de la URL en la nube (incidente de Cloudflare).
 
 ## Cómo probarlo
@@ -84,4 +100,4 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-27/11/2026 · RAUL26 — Tanda cerrada el viernes a la tarde. Hecho y pusheado: grilla de cantidad con fondo sólido; foto con botón + (sin SACAR FOTO, cuadro 170 x 196); teclado qwerty a todo el ancho con ESPACIO ancho al medio, LIMPIAR y ⌫ a los costados, Ñ al lado de la L, y la aclaración "Sin guiones ni símbolos" al doble de grande. El usuario probó en el celular: el + abre bien la cámara pero la foto no queda en la vista previa (BUG anotado arriba). Todo lo pendiente quedó escrito en "Pendiente para el lunes".
+30/11/2026 · RAUL26 — Lunes. Hecho y verificado en local: logo de Toyota y título TOYOTA STOCK; app de 450 px y cuadro de foto 200 x 235; VER, aviso de duplicado y editor de registros rehechos con el estilo nuevo (fichas de 128 px con foto chica flotando y botones Editar/Eliminar que funcionan); corregidos 5 bichos (foto sin anotar en la base, ruta de foto que no se pedía, EDITAR que no abría por consulta mal armada, registros sin descripción que no aparecían, y el flujo de la cámara con `multiple`); recuperadas las 3 fotos viejas que estaban sin anotar. Queda pendiente único: el 404 de la app en la nube (incidente de Cloudflare, no es del código).

@@ -181,19 +181,29 @@ export async function listarTodosRegistros(): Promise<Registro[]> {
   return todos;
 }
 
+/** Ordena las fotos por el campo orden (vienen sin ordenar desde PostgREST). */
+function ordenarFotos(r: any): Registro {
+  const fotos = Array.isArray(r.fotos) ? r.fotos : [];
+  fotos.sort((a: any, b: any) => (a.orden ?? 0) - (b.orden ?? 0));
+  return { ...r, fotos } as Registro;
+}
+
 export async function listarRegistros(params: {
   limite?: number;
   offset?: number;
   buscar?: string;
 }) {
   const { limite = 50, offset = 0, buscar = '' } = params;
-  let q: any = (supabase as any)
-    .from('registros')
-    .select('*', { count: 'exact' })
-    .ilike('codigo', `%${buscar}%`)
-    .or(`descripcion_auto.ilike.%${buscar}%,descripcion_manual.ilike.%${buscar}%`)
-    .order('creado_en', { ascending: false })
-    .range(offset, offset + limite - 1);
+  const texto = buscar.trim();
+  let q: any = (supabase as any).from('registros').select('*, fotos(orden, storage_path)', { count: 'exact' });
+
+  // Sin texto de bqueda se muestran TODOS (antes los registros sin descripcion quedaban afuera)
+  if (texto) {
+    const b = `%${texto}%`;
+    q = q.or(`codigo.ilike.${b},descripcion_auto.ilike.${b},descripcion_manual.ilike.${b}`);
+  }
+
+  q = q.order('creado_en', { ascending: false }).range(offset, offset + limite - 1);
 
   const resultado: any = await q;
   const data = resultado.data;
@@ -201,7 +211,7 @@ export async function listarRegistros(params: {
   const count = resultado.count;
   if (error) throw error;
 
-  const registros: Registro[] = (data ?? []).map((r: any) => ({ ...r, fotos: [] } as Registro));
+  const registros: Registro[] = (data ?? []).map(ordenarFotos);
 
   return { registros, total: count ?? 0 };
 }
@@ -209,15 +219,12 @@ export async function listarRegistros(params: {
 export async function obtenerRegistro(id: string) {
   const { data, error } = await (supabase as any)
     .from('registros')
-    .select('*, fotos(order by orden asc)')
+    .select('*, fotos(orden, storage_path)')
     .eq('id', id)
     .single();
   if (error) throw error;
   if (!data) return null;
-  return {
-    ...data,
-    fotos: Array.isArray(data.fotos) ? data.fotos : [],
-  } as Registro;
+  return ordenarFotos(data);
 }
 
 export async function actualizarRegistro(id: string, cambios: Partial<Registro>) {

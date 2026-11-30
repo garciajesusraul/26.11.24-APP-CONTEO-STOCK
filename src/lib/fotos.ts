@@ -55,9 +55,20 @@ export async function subirFoto(registroId: string, archivo: File, orden: number
     upsert: false,
   });
   if (error) throw error;
+
+  // Anotar la foto en la base: sin esta fila la foto no se ve en ningún lado
+  const { error: errorFila } = await supabase.from('fotos').insert({
+    registro_id: registroId,
+    storage_path: nombre,
+    orden,
+  });
+  if (errorFila) throw errorFila;
+
   return nombre;
 }
 
 export async function borrarFotoStorage(path: string): Promise<void> {
+  // Primero la fila de la base y después el archivo
+  await supabase.from('fotos').delete().eq('storage_path', path);
   await supabase.storage.from('fotos').remove([path]);
 }

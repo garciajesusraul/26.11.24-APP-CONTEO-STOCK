@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { listarRegistros } from '../lib/api';
+import { listarRegistros, borrarRegistro } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { ubicacionTexto } from '../lib/texto';
 import { SUPABASE_URL } from '../lib/supabase';
 import { EditorRegistro } from '../comp/EditorRegistro';
+import { IconoEngranaje, IconoLupa, IconoImagen } from '../comp/Iconos';
 import type { Registro } from '../lib/tipos';
 
 export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => void; onAbrirOpciones?: () => void }) {
@@ -57,21 +58,9 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
   useEffect(() => {
     const canal = supabase
       .channel('registros-cambios')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'registros' },
-        () => cargarPagina(true)
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'registros' },
-        () => cargarPagina(true)
-      )
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'registros' },
-        () => cargarPagina(true)
-      )
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'registros' }, () => cargarPagina(true))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'registros' }, () => cargarPagina(true))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'registros' }, () => cargarPagina(true))
       .subscribe();
 
     return () => {
@@ -104,7 +93,18 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
     setAbrirEditor(id);
   };
 
-    const onActualizado = () => {
+  const eliminarRegistro = async (r: Registro) => {
+    if (!window.confirm(`¿Borrar el registro ${r.codigo || '(sin código)'}? No se puede deshacer.`)) return;
+    try {
+      const paths = (r.fotos ?? []).map((f) => f.storage_path);
+      await borrarRegistro(r.id, paths);
+      cargarPagina(true);
+    } catch (e: any) {
+      setError(e.message || 'No se pudo borrar el registro');
+    }
+  };
+
+  const onActualizado = () => {
     setAbrirEditor(null);
     setEditorRegistroId(null);
     cargarPagina(true);
@@ -112,149 +112,218 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
 
   const hayMas = registros.length < total;
 
+  const botonTexto = (texto: string, rojo: boolean, onClick: (e: React.MouseEvent) => void) => (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        background: 'none',
+        border: 'none',
+        cursor: 'pointer',
+        fontSize: '0.78rem',
+        fontWeight: 800,
+        textDecoration: 'underline',
+        padding: '0.2rem 0.35rem',
+        color: rojo ? 'var(--rojo)' : 'var(--texto-medio)',
+      }}
+    >
+      {texto}
+    </button>
+  );
+
   return (
-    <div className="pantalla-ver min-h-screen bg-[#F5F6F8] dark:bg-[#121417] text-[#1A1A1A] dark:text-[#F2F3F5]">
-      <header className="px-4 py-3 border-b border-[#CBD5E1] dark:border-[#2C3138] bg-white dark:bg-[#121417] flex items-center justify-between gap-2">
-        <button
-          onClick={onVolver}
-          className="btn-volver h-10 px-3 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] font-semibold active:scale-95"
-        >
-          ← Volver
-        </button>
-        <div className="text-lg font-bold">REGISTROS</div>
+    <div className="min-h-100dvh" style={{ background: 'var(--fondo)', color: 'var(--texto)' }}>
+      {/* ─── Barra superior ─── */}
+      <header className="barra-top">
+        <div className="marca">
+          <button
+            type="button"
+            onClick={onVolver}
+            title="Volver"
+            style={{
+              width: '2.4rem',
+              height: '2.4rem',
+              borderRadius: '9999px',
+              border: 'none',
+              background: 'rgba(255,255,255,0.12)',
+              color: '#FFFFFF',
+              fontSize: '1.2rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            ←
+          </button>
+          <span className="logo">
+            <img src="/logo-toyota.png" alt="Toyota" />
+          </span>
+          <span className="titulo">REGISTROS</span>
+        </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">{registros.length} de {total}</span>
+          <span className="text-xs" style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>
+            {registros.length} de {total}
+          </span>
           {onAbrirOpciones && (
-            <button
-              onClick={onAbrirOpciones}
-              title="Opciones"
-              className="btn-opciones w-10 h-10 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg flex items-center justify-center active:scale-95"
-            >
-              ⚙
+            <button className="btn-redondo" type="button" onClick={onAbrirOpciones} title="Opciones">
+              <IconoEngranaje size={19} />
             </button>
           )}
         </div>
       </header>
 
-      <main className="max-w-[1240px] mx-auto px-4 py-4">
+      <main className="mx-auto px-3 py-3" style={{ maxWidth: esCompu ? 1240 : 450, paddingBottom: '2.5rem' }}>
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-sm text-[#DC2626]">{error}</div>
+          <div
+            className="mb-3 p-2 rounded-xl text-sm"
+            style={{ background: 'var(--rojo-suave)', border: '1px solid var(--rojo)', color: 'var(--rojo)', fontWeight: 700 }}
+          >
+            {error}
+          </div>
         )}
 
-        <div className="mb-4">
-          <div className="relative">
-            <input
-              ref={buscaRef}
-              type="text"
-              value={buscar}
-              onChange={onBuscar}
-              placeholder="Buscar código o descripción…"
-              className="w-full h-14 pl-10 pr-4 rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] text-[#1A1A1A] dark:text-[#F2F3F5] text-lg focus:outline-none focus:border-[#1565C0] dark:focus:border-[#4C9AFF]"
-            />
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280] dark:text-[#9CA3AF]">🔍</div>
-            {buscar && (
-              <button
-                onClick={() => {
-                  setBuscar('');
-                  buscaRef.current?.focus();
-                  cargarPagina(true);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#DC2626] dark:hover:text-[#FCA5A5]"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-          {registros.length > 0 && (
-            <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1">
-              Busca en código, descripción automática y descripción a mano.
-            </p>
+        {/* Buscador */}
+        <div className="mb-3 relative">
+          <input
+            ref={buscaRef}
+            type="text"
+            value={buscar}
+            onChange={onBuscar}
+            placeholder="Buscar código o descripción…"
+            className="campo-c"
+            style={{ height: '3.4rem', paddingLeft: '2.6rem', paddingRight: buscar ? '2.6rem' : '0.85rem', fontSize: '1.05rem' }}
+          />
+          <span className="absolute texto-sec" style={{ left: '0.85rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+            <IconoLupa size={20} />
+          </span>
+          {buscar && (
+            <button
+              type="button"
+              onClick={() => {
+                setBuscar('');
+                buscaRef.current?.focus();
+                cargarPagina(true);
+              }}
+              className="absolute texto-sec"
+              style={{ right: '0.85rem', top: '50%', transform: 'translateY(-50%)', fontSize: '1.1rem', fontWeight: 800 }}
+            >
+              ✕
+            </button>
           )}
         </div>
 
+        {cargando && registros.length === 0 && <div className="text-center py-8 texto-sec">Cargando…</div>}
+
         {registros.length === 0 && !cargando && (
-          <div className="text-center py-12">
-            <div className="text-4xl mb-2">📦</div>
-            <div className="text-lg text-[#6B7280] dark:text-[#9CA3AF]">Todavía no hay registros.</div>
+          <div className="text-center py-10">
+            <div className="flex justify-center mb-3 texto-sec">
+              <IconoImagen size={46} />
+            </div>
+            <div className="texto-medio" style={{ fontWeight: 600 }}>
+              Todavía no hay registros.
+            </div>
           </div>
         )}
 
-        {esCompu ? (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-collapse text-left">
-              <thead className="bg-[#1A1A1A] dark:bg-[#F2F3F5] text-[#F2F3F5] dark:text-[#1A1A1A] sticky top-0 z-10">
+        {/* ─── Tabla en compu ─── */}
+        {esCompu && registros.length > 0 && (
+          <div className="tarjeta-c overflow-x-auto">
+            <table className="tabla-c">
+              <thead>
                 <tr>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">FOTO</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">FECHA / HORA</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">USUARIO</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">CÓDIGO</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">DESCRIPCIÓN</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">CANT.</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">UBICACIÓN</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">SUST.</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">SUMADO</th>
-                  <th className="p-3 border-b border-[#2C3138] dark:border-[#3A3F46] font-semibold text-sm">ACCIONES</th>
+                  <th>FOTO</th>
+                  <th>FECHA / HORA</th>
+                  <th>USUARIO</th>
+                  <th>CÓDIGO</th>
+                  <th>DESCRIPCIÓN</th>
+                  <th>CANT.</th>
+                  <th>UBICACIÓN</th>
+                  <th>SUST.</th>
+                  <th>SUMADO</th>
+                  <th>ACCIONES</th>
                 </tr>
               </thead>
               <tbody>
                 {registros.map((r) => {
                   const foto1 = (r.fotos ?? [])[0];
                   return (
-                    <tr
-                      key={r.id}
-                      className="border-b border-[#2C3138] dark:border-[#3A3F46] hover:bg-[#F5F6F8] dark:hover:bg-[#1E2126] cursor-pointer group"
-                      onClick={() => abrirEdicion(r.id)}
-                    >
-                      <td className="p-3">
+                    <tr key={r.id} onClick={() => abrirEdicion(r.id)}>
+                      <td>
                         {foto1 ? (
                           <img
                             src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
                             alt=""
-                            className="w-10 h-10 rounded-lg object-cover border border-[#2C3138] dark:border-[#3A3F46]"
+                            className="w-10 h-10 rounded-lg object-cover border"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg bg-[#2C3138] dark:bg-[#3A3F46] flex items-center justify-center text-[10px]">📷</div>
+                          <div className="w-10 h-10 rounded-lg bg-suave flex items-center justify-center texto-sec">
+                            <IconoImagen size={18} />
+                          </div>
                         )}
                       </td>
-                      <td className="p-3 text-sm font-mono text-[#6B7280] dark:text-[#9CA3AF]">
-                        {r.creado_en.slice(0, 10)}<br />{r.creado_en.slice(11, 16)}
+                      <td className="texto-sec" style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>
+                        {r.creado_en.slice(0, 10)}
+                        <br />
+                        {r.creado_en.slice(11, 16)}
                       </td>
-                      <td className="p-3 text-sm font-medium">{r.usuario}</td>
-                      <td className="p-3 text-sm font-mono">{r.codigo}</td>
-                      <td className="p-3 text-sm">
-                        <div className="font-medium">{r.descripcion_auto ?? '—'}</div>
-                        {r.descripcion_manual && (
-                          <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">{r.descripcion_manual}</div>
-                        )}
+                      <td style={{ fontWeight: 600 }}>{r.usuario}</td>
+                      <td style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }}>{r.codigo}</td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{r.descripcion_auto ?? '—'}</div>
+                        {r.descripcion_manual && <div className="text-xs texto-sec mt-0.5">{r.descripcion_manual}</div>}
                       </td>
-                      <td className="p-3 text-sm font-bold">{r.cantidad}</td>
-                      <td className="p-3 text-sm">{ubicacionTexto(r)}</td>
-                      <td className="p-3 text-sm">
+                      <td style={{ fontWeight: 800 }}>{r.cantidad}</td>
+                      <td>{ubicacionTexto(r)}</td>
+                      <td>
                         {r.tiene_sustitucion ? (
-                          <span className="px-2 py-0.5 rounded text-xs bg-[#F59E0B]/20 text-[#92400E] border border-[#F59E0B]/40">SI</span>
+                          <span
+                            className="text-xs"
+                            style={{
+                              background: 'var(--rojo-suave)',
+                              color: 'var(--rojo)',
+                              border: '1px solid var(--rojo)',
+                              padding: '0.1rem 0.5rem',
+                              borderRadius: 9999,
+                              fontWeight: 700,
+                            }}
+                          >
+                            SI
+                          </span>
                         ) : (
-                          <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">—</span>
+                          <span className="text-xs texto-sec">—</span>
                         )}
                       </td>
-                      <td className="p-3 text-sm">
+                      <td>
                         {r.sumas?.length ? (
-                          <span className="px-2 py-0.5 rounded text-xs bg-[#1565C0]/20 text-[#1565C0] border border-[#1565C0]/40">
+                          <span
+                            className="text-xs"
+                            style={{
+                              background: 'var(--tarjeta-suave)',
+                              color: 'var(--texto-medio)',
+                              border: '1px solid var(--borde)',
+                              padding: '0.1rem 0.5rem',
+                              borderRadius: 9999,
+                              fontWeight: 700,
+                            }}
+                          >
                             +{r.sumas.reduce((a, s) => a + s.cantidad, 0)}
                           </span>
                         ) : (
-                          <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">—</span>
+                          <span className="text-xs texto-sec">—</span>
                         )}
                       </td>
-                      <td className="p-3 text-sm">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            abrirEdicion(r.id);
-                          }}
-                          className="text-xs text-[#1565C0] dark:text-[#4C9AFF] underline"
-                        >
-                          Editar
-                        </button>
+                      <td>
+                        {botonTexto('Editar', false, (e) => {
+                          e.stopPropagation();
+                          abrirEdicion(r.id);
+                        })}
+                        {botonTexto('Eliminar', true, (e) => {
+                          e.stopPropagation();
+                          eliminarRegistro(r);
+                        })}
                       </td>
                     </tr>
                   );
@@ -262,84 +331,119 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
               </tbody>
             </table>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {registros.map((r) => (
-              <div
-                key={r.id}
-                className="tarjeta border border-[#CBD5E1] dark:border-[#3A3F46] rounded-xl bg-white dark:bg-[#1E2126] p-3 cursor-pointer group hover:shadow-md transition-shadow"
-                onClick={() => abrirEdicion(r.id)}
-              >
-                <div className="flex gap-3">
-                  <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-[#CBD5E1] dark:border-[#3A3F46]">
-                    {(r.fotos ?? [])[0] ? (
+        )}
+
+        {/* ─── Tarjetas en celular (foto chica, texto alrededor) ─── */}
+        {!esCompu && (
+          <div className="flex flex-col gap-3">
+            {registros.map((r) => {
+              const fotos = r.fotos ?? [];
+              const foto1 = fotos[0];
+              return (
+                <div
+                  key={r.id}
+                  className="tarjeta-c p-3"
+                  style={{ cursor: 'pointer', overflow: 'hidden' }}
+                  onClick={() => abrirEdicion(r.id)}
+                >
+                  {/* Foto chica que flota: el texto la rodea */}
+                  <div
+                    className="flex-shrink-0"
+                    style={{
+                      float: 'left',
+                      width: '3.4rem',
+                      height: '3.4rem',
+                      margin: '0 0.5rem 0.2rem 0',
+                      borderRadius: '0.7rem',
+                      overflow: 'hidden',
+                      background: 'var(--tarjeta-suave)',
+                      border: '1px solid var(--borde)',
+                    }}
+                  >
+                    {foto1 ? (
                       <img
-                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${(r.fotos ?? [])[0].storage_path}`}
+                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
                         alt=""
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-[#2C3138] dark:bg-[#3A3F46] flex items-center justify-center text-[12px]">📷</div>
-                    )}
-                    <div className="absolute top-1 right-1 bg-black/50 text-white text-[10px] px-1.5 rounded">
-                      {(r.fotos ?? []).length} {r.fotos?.length === 1 ? 'foto' : 'fotos'}
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] truncate">{r.codigo}</div>
-                    <div className="text-sm text-[#6B7280] dark:text-[#9CA3AF] truncate">{r.descripcion_auto ?? '(sin descripción)'}</div>
-                    <div className="text-lg font-bold mt-1 text-[#1565C0] dark:text-[#4C9AFF]">{r.cantidad} unidades</div>
-                    <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-1">{ubicacionTexto(r)}</div>
-                    <div className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-                      {r.usuario} · {r.creado_en.slice(0, 10)} {r.creado_en.slice(11, 16)}
-                    </div>
-                    {r.tiene_sustitucion && (
-                      <div className="text-xs text-[#92400E] mt-1 flex items-center gap-1">⚠ Sustitución</div>
-                    )}
-                    {r.sumas?.length && (
-                      <div className="text-xs text-[#1565C0] mt-1 flex items-center gap-1">
-                        +{r.sumas.reduce((a, s) => a + s.cantidad, 0)} sumado
+                      <div className="w-full h-full flex items-center justify-center texto-sec">
+                        <IconoImagen size={17} />
                       </div>
                     )}
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      abrirEdicion(r.id);
-                    }}
-                    className="text-[#1565C0] dark:text-[#4C9AFF] text-xs font-bold underline hover:opacity-80"
-                  >
-                    Editar
-                  </button>
+
+                  <div style={{ overflow: 'hidden' }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="truncate"
+                        style={{
+                          fontFamily: 'ui-monospace, Menlo, monospace',
+                          fontWeight: 800,
+                          fontSize: '1rem',
+                          color: 'var(--texto)',
+                        }}
+                      >
+                        {r.codigo}
+                      </span>
+                      <span className="flex-shrink-0" style={{ color: 'var(--rojo)', fontWeight: 800, fontSize: '1rem' }}>
+                        {r.cantidad} u.
+                      </span>
+                    </div>
+
+                    <div className="text-sm texto-medio truncate" style={{ fontWeight: 600 }}>
+                      {r.descripcion_auto ?? '(sin descripción)'}
+                      {r.descripcion_manual ? ` · ${r.descripcion_manual}` : ''}
+                    </div>
+
+                    <div className="text-xs texto-sec">{ubicacionTexto(r)}</div>
+                    <div className="text-xs texto-sec">
+                      {r.usuario} · {r.creado_en.slice(0, 10)} {r.creado_en.slice(11, 16)}
+                      {fotos.length > 1 ? ` · ${fotos.length} fotos` : ''}
+                    </div>
+
+                    <div className="flex items-center gap-1 flex-wrap mt-0.5">
+                      {r.tiene_sustitucion && (
+                        <span className="text-xs texto-rojo" style={{ fontWeight: 700 }}>
+                          ⚠ Sustitución
+                        </span>
+                      )}
+                      {r.sumas?.length ? (
+                        <span className="text-xs texto-sec" style={{ fontWeight: 700 }}>
+                          · +{r.sumas.reduce((a, s) => a + s.cantidad, 0)} sumado
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div style={{ textAlign: 'right' }}>
+                      {botonTexto('Editar', false, (e) => {
+                        e.stopPropagation();
+                        abrirEdicion(r.id);
+                      })}
+                      {botonTexto('Eliminar', true, (e) => {
+                        e.stopPropagation();
+                        eliminarRegistro(r);
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
+        {/* Cargar más */}
         {hayMas && !cargandoMas && (
-          <button
-            onClick={cargarMas}
-            className="w-full h-12 bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] rounded-xl text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] active:opacity-90 mt-6"
-          >
+          <button type="button" onClick={cargarMas} className="btn-c w-full mt-4" style={{ height: '3.2rem', fontSize: '1rem' }}>
             Cargar más
           </button>
         )}
-        {!hayMas && registros.length > 0 && (
-          <p className="text-center text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-4">No hay más registros.</p>
-        )}
-        {cargandoMas && (
-          <p className="text-center text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-4">Cargando…</p>
-        )}
+        {!hayMas && registros.length > 0 && <p className="text-center text-sm texto-sec mt-4">No hay más registros.</p>}
+        {cargandoMas && <p className="text-center text-sm texto-sec mt-4">Cargando…</p>}
       </main>
 
       {abrirEditor && editorRegistroId && (
-        <EditorRegistro
-          abierto={true}
-          registroId={editorRegistroId}
-          onCerrar={() => setAbrirEditor(null)}
-          onActualizado={onActualizado}
-        />
+        <EditorRegistro abierto={true} registroId={editorRegistroId} onCerrar={() => setAbrirEditor(null)} onActualizado={onActualizado} />
       )}
     </div>
   );

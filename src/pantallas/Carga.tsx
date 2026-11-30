@@ -38,7 +38,7 @@ const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqu
   { valor: 'ESCOBILLAS', etiqueta: 'Sector Escobillas' },
 ];
 
-const ANCHO_PANTALLA = 500;
+const ANCHO_PANTALLA = 450;
 
 export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => void }) {
   // ---------- Ajustes ----------
@@ -65,7 +65,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const [cantidad, setCantidad] = useState<number>(1);
 
   // ---------- Fotos ----------
-  const [fotosPendientes, setFotosPendientes] = useState<File[]>([]);
+  const [fotosPendientes, setFotosPendientes] = useState<{ file: File; url: string }[]>([]);
   const [fotosRutas, setFotosRutas] = useState<string[]>([]);
   const [visorAbierto, setVisorAbierto] = useState(false);
   const [visorIndice, setVisorIndice] = useState(0);
@@ -190,9 +190,9 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const agregarFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(e.target.files ?? []);
     if (archivos.length > 0) {
-      setFotosPendientes((prev) => [...prev, ...archivos]);
-      setVisorIndice(0);
-      setVisorAbierto(true);
+      const nuevas = archivos.map((f) => ({ file: f, url: URL.createObjectURL(f) }));
+      setFotosPendientes((prev) => [...prev, ...nuevas]);
+      // NO abrimos el visor: la foto se ve directo en el cuadro de la pantalla principal
     }
     e.target.value = '';
   };
@@ -216,7 +216,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     ...fotosRutas.map((p, i) => ({ id: `subida-${i}`, storage_path: p, orden: i })),
     ...fotosPendientes.map((f, i) => ({
       id: `pendiente-${i}`,
-      storage_path: URL.createObjectURL(f),
+      storage_path: f.url,
       orden: fotosRutas.length + i,
     })),
   ];
@@ -266,7 +266,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       });
 
       for (const archivo of fotosPendientes) {
-        const path = await subirFoto(resultado.id, archivo, fotosRutas.length);
+        const path = await subirFoto(resultado.id, archivo.file, fotosRutas.length);
         setFotosRutas((prev) => [...prev, path]);
       }
       setGuardarEstado('guardado');
@@ -296,7 +296,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         sumar_a: duplicado?.id ?? null,
       });
       for (const archivo of fotosPendientes) {
-        await subirFoto(resultado.id, archivo, 0);
+        await subirFoto(resultado.id, archivo.file, 0);
       }
       setGuardarEstado('guardado');
       setFotosPendientes([]);
@@ -349,10 +349,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       {/* ─── Barra superior ─── */}
       <header className="barra-top">
         <div className="marca">
-          <span className="logo texto-rojo">
-            <IconoSector size={17} />
+          <span className="logo">
+            <img src="/logo-toyota.png" alt="Toyota" />
           </span>
-          <span className="titulo">26.11 APP CONTEO STOCK</span>
+          <span className="titulo">TOYOTA STOCK</span>
         </div>
         <div className="flex items-center gap-2">
           <button className="chip-c" type="button" onClick={() => setAbrirAgregarUsuario(true)}>
@@ -450,10 +450,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             </div>
 
             {/* Foto */}
-            <div className="flex-shrink-0" style={{ width: 170 }}>
+            <div className="flex-shrink-0" style={{ width: 200 }}>
               <div
                 className="foto-caja w-full"
-                style={{ height: 196, position: 'relative', overflow: 'hidden' }}
+                style={{ height: 235, position: 'relative', overflow: 'hidden' }}
                 onClick={() => (nFotos > 0 ? abrirVisor(visorIndice) : sacarFoto())}
               >
                 {foto1 ? (
@@ -514,7 +514,6 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
           ref={inputCamaraRef}
           type="file"
           accept="image/*"
-          multiple
           capture="environment"
           onChange={agregarFotos}
           style={{ display: 'none' }}

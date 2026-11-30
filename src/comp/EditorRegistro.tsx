@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { obtenerRegistro, actualizarRegistro, borrarRegistro } from '../lib/api';
 import { subirFoto, borrarFotoStorage } from '../lib/fotos';
 import { SUPABASE_URL } from '../lib/supabase';
+import { Modal } from './Modal';
 import type { Registro } from '../lib/tipos';
 
 export interface EditorRegistroProps {
@@ -12,11 +13,9 @@ export interface EditorRegistroProps {
 }
 
 export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }: EditorRegistroProps) {
-  if (!abierto) return null;
-
   const [registro, setRegistro] = useState<Registro | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [fotosPendientes, setFotosPendientes] = useState<File[]>([]);
+  const [fotosPendientes, setFotosPendientes] = useState<{ file: File; url: string }[]>([]);
   const [fotosParaBorrar, setFotosParaBorrar] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +27,8 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   const [posicion, setPosicion] = useState<Registro['posicion']>(null);
   const [cantidad, setCantidad] = useState(1);
   const [descripcionManual, setDescripcionManual] = useState('');
+
+  const inputFotosRef = useRef<HTMLInputElement>(null);
 
   const sectores: Registro['sector'][] = ['A', 'B', 'C', 'D', 'E', 'ESCOBILLAS'];
 
@@ -54,30 +55,25 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
       }
     }
     cargar();
-    return () => { montado = false; };
+    return () => {
+      montado = false;
+    };
   }, [registroId]);
 
-  if (cargando) {
-    return (
-      <div className="editor fixed inset-0 z-50 flex items-center justify-center bg-[#121417]/60">
-        <div className="text-[#1A1A1A] dark:text-[#F2F3F5]">Cargando…</div>
-      </div>
-    );
-  }
-  if (!registro) return null;
+  if (!abierto) return null;
 
-  const esVacio = registro.es_vacio;
+  const esVacio = registro?.es_vacio;
   const mostrarColumnaFila = sector !== 'ESCOBILLAS' && sector !== 'E';
   const mostrarICD = sector !== 'E';
 
   const guardarCambios = async () => {
     setGuardando(true);
     try {
-      const fotosActuales = (registro.fotos ?? []).map((f) => f.storage_path);
+      const fotosActuales = (registro?.fotos ?? []).map((f) => f.storage_path);
 
       const rutasNuevas: string[] = [];
       for (const archivo of fotosPendientes) {
-        const path = await subirFoto(registroId, archivo, rutasNuevas.length + fotosActuales.length - fotosParaBorrar.length);
+        const path = await subirFoto(registroId, archivo.file, rutasNuevas.length + fotosActuales.length - fotosParaBorrar.length);
         rutasNuevas.push(path);
       }
 
@@ -107,7 +103,7 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   const borrarRegistroCompleto = async () => {
     if (!window.confirm('¿Borrar este registro? No se puede deshacer.')) return;
     try {
-      const paths = (registro.fotos ?? []).map((f) => f.storage_path);
+      const paths = (registro?.fotos ?? []).map((f) => f.storage_path);
       await borrarRegistro(registroId, paths);
       onCerrar();
       onActualizado();
@@ -118,79 +114,100 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
 
   const agregarFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(e.target.files ?? []);
-    setFotosPendientes((prev) => [...prev, ...archivos]);
+    if (archivos.length > 0) {
+      setFotosPendientes((prev) => [...prev, ...archivos.map((f) => ({ file: f, url: URL.createObjectURL(f) }))]);
+    }
     e.target.value = '';
   };
 
-  const quitarFotoPendiente = (i: number) => {
-    setFotosPendientes((prev) => prev.filter((_, idx) => idx !== i));
-  };
+  const quitarFotoPendiente = (i: number) => setFotosPendientes((prev) => prev.filter((_, idx) => idx !== i));
 
-  const opcionSector = (s: Registro['sector']) => ({
-    valor: s,
-    etiqueta: s === 'ESCOBILLAS' ? 'SECTOR ESCOBILLAS' : s === 'E' ? 'SECTOR E (CLIPS)' : `SECTOR ${s}`,
+  const etiqueta = (texto: string) => (
+    <div className="text-sm texto-sec mb-1" style={{ fontWeight: 700 }}>
+      {texto}
+    </div>
+  );
+
+  const opcion = (sel: boolean): React.CSSProperties => ({
+    height: '2.9rem',
+    fontSize: '0.95rem',
+    fontWeight: sel ? 800 : 600,
+    background: sel ? 'var(--rojo)' : 'var(--tarjeta-suave)',
+    color: sel ? '#FFFFFF' : 'var(--texto)',
+    borderColor: sel ? 'var(--rojo)' : 'var(--borde)',
   });
 
   return (
-    <div className="editor fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121417]/60 backdrop-blur-sm">
-      <div onClick={onCerrar} className="absolute inset-0" />
-      <div className="editor-card w-full max-w-md max-h-[95dvh] bg-white dark:bg-[#121417] rounded-2xl shadow-2xl border border-[#2C3138] dark:border-[#3A3F46] flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-[#E5E7EB] dark:border-[#2C3138] flex items-center justify-between">
-          <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5]">Editar registro</h3>
-          <button onClick={onCerrar} className="p-2 text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#DC2626] dark:hover:text-[#FCA5A5]">✕</button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <Modal abierto titulo="Editar registro" onCerrar={onCerrar} ancho="28rem">
+      {cargando ? (
+        <div className="text-center py-8 texto-sec">Cargando…</div>
+      ) : !registro ? (
+        <div className="text-center py-8 texto-sec">No se encontró el registro.</div>
+      ) : (
+        <div className="flex flex-col gap-3">
           {error && (
-            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-sm text-[#DC2626]">{error}</div>
+            <div
+              className="p-2 rounded-xl text-sm"
+              style={{ background: 'var(--rojo-suave)', border: '1px solid var(--rojo)', color: 'var(--rojo)', fontWeight: 700 }}
+            >
+              {error}
+            </div>
           )}
 
+          {/* Código (no se edita) */}
           <div>
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Código</label>
-            <div className="text-lg font-mono text-[#1A1A1A] dark:text-[#F2F3F5] bg-[#F5F6F8] dark:bg-[#1E2126] p-3 rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46]">
-              {registro.codigo}{esVacio && '  (SIN CÓDIGO)'}
+            {etiqueta('Código')}
+            <div
+              className="w-full rounded-xl flex items-center px-3"
+              style={{
+                height: '3.2rem',
+                background: 'var(--tarjeta-suave)',
+                border: '1px solid var(--borde)',
+                fontFamily: 'ui-monospace, Menlo, monospace',
+                fontWeight: 800,
+                fontSize: '1.1rem',
+              }}
+            >
+              {registro.codigo}
+              {esVacio && <span className="text-xs texto-sec" style={{ marginLeft: 8 }}>(SIN CÓDIGO)</span>}
             </div>
           </div>
 
+          {/* Sector */}
           <div>
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Sector</label>
+            {etiqueta('Sector')}
             <div className="grid grid-cols-3 gap-2">
               {sectores.map((s) => {
                 const sel = sector === s;
                 return (
                   <button
                     key={s}
+                    type="button"
                     onClick={() => setSector(s)}
-                    className={`py-3 rounded-xl text-sm font-bold transition-all ${
-                      sel
-                        ? 'bg-[#1565C0] text-white border border-[#1565C0] shadow-md'
-                        : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] hover:bg-[#E5E7EB] dark:hover:bg-[#2A303A]'
-                    }`}
+                    className="btn-c"
+                    style={{
+                      ...opcion(sel),
+                      fontSize: '0.78rem',
+                      padding: '0 0.2rem',
+                    }}
                   >
-                    {opcionSector(s).etiqueta}
+                    {s === 'ESCOBILLAS' ? 'ESCOBILLAS' : s === 'E' ? 'E (CLIPS)' : s}
                   </button>
                 );
               })}
             </div>
           </div>
 
+          {/* Columna y Fila */}
           {mostrarColumnaFila && (
             <>
               <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Columna</label>
+                {etiqueta('Columna')}
                 <div className="grid grid-cols-9 gap-1">
                   {Array.from({ length: 9 }, (_, i: number) => i).map((c) => {
                     const sel = columna === c;
                     return (
-                      <button
-                        key={c}
-                        onClick={() => setColumna(c)}
-                        className={`py-2.5 rounded-xl text-sm transition-all ${
-                          sel
-                            ? 'bg-[#1565C0] text-white border border-[#1565C0]'
-                            : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5]'
-                        }`}
-                      >
+                      <button key={c} type="button" onClick={() => setColumna(c)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
                         {c}
                       </button>
                     );
@@ -199,20 +216,12 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Fila</label>
+                {etiqueta('Fila')}
                 <div className="grid grid-cols-7 gap-1">
                   {Array.from({ length: 7 }, (_, i: number) => i + 1).map((f) => {
                     const sel = fila === f;
                     return (
-                      <button
-                        key={f}
-                        onClick={() => setFila(f)}
-                        className={`py-2.5 rounded-xl text-sm transition-all ${
-                          sel
-                            ? 'bg-[#1565C0] text-white border border-[#1565C0]'
-                            : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5]'
-                        }`}
-                      >
+                      <button key={f} type="button" onClick={() => setFila(f)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
                         {f}
                       </button>
                     );
@@ -222,22 +231,15 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
             </>
           )}
 
+          {/* Casillero del sector E */}
           {sector === 'E' && (
             <div>
-              <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Casillero (1-10)</label>
+              {etiqueta('Casillero (1-10)')}
               <div className="grid grid-cols-5 gap-1">
                 {Array.from({ length: 10 }, (_, i: number) => i + 1).map((c) => {
                   const sel = casillero === c;
                   return (
-                    <button
-                      key={c}
-                      onClick={() => setCasillero(c)}
-                      className={`py-2.5 rounded-xl text-sm transition-all ${
-                        sel
-                          ? 'bg-[#1565C0] text-white border border-[#1565C0]'
-                          : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5]'
-                      }`}
-                    >
+                    <button key={c} type="button" onClick={() => setCasillero(c)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
                       {c}
                     </button>
                   );
@@ -246,22 +248,15 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
             </div>
           )}
 
+          {/* Posición */}
           {mostrarICD && (
             <div>
-              <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Posición</label>
+              {etiqueta('Posición')}
               <div className="flex gap-2">
                 {(['I', 'C', 'D'] as const).map((p) => {
                   const sel = posicion === p;
                   return (
-                    <button
-                      key={p}
-                      onClick={() => setPosicion(sel ? null : p)}
-                      className={`py-2.5 flex-1 rounded-xl text-sm font-bold transition-all ${
-                        sel
-                          ? 'bg-[#1565C0] text-white border border-[#1565C0] shadow-md'
-                          : 'bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] hover:bg-[#E5E7EB] dark:hover:bg-[#2A303A]'
-                      }`}
-                    >
+                    <button key={p} type="button" onClick={() => setPosicion(sel ? null : p)} className="btn-c flex-1" style={opcion(sel)}>
                       {p}
                     </button>
                   );
@@ -270,100 +265,131 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
             </div>
           )}
 
+          {/* Cantidad */}
           <div>
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Cantidad</label>
-            <div className="flex items-center gap-3">
+            {etiqueta('Cantidad')}
+            <div className="flex items-center gap-2">
               <button
+                type="button"
+                className="btn-c"
+                style={{ width: '3rem', height: '3rem', fontSize: '1.4rem' }}
                 onClick={() => setCantidad(Math.max(1, cantidad - 1))}
-                className="w-12 h-12 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
               >
-                {'−'}
+                −
               </button>
               <input
                 type="number"
                 min="1"
                 value={cantidad}
                 onChange={(e) => setCantidad(Math.max(1, Number(e.target.value) || 1))}
-                className="w-20 h-12 text-center text-lg font-bold rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] text-[#1A1A1A] dark:text-[#F2F3F5]"
+                className="campo-c text-center"
+                style={{ width: '5rem', height: '3rem', fontWeight: 800, fontSize: '1.15rem' }}
               />
               <button
+                type="button"
+                className="btn-c"
+                style={{ width: '3rem', height: '3rem', fontSize: '1.4rem' }}
                 onClick={() => setCantidad(cantidad + 1)}
-                className="w-12 h-12 rounded-xl bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-lg font-bold text-[#1A1A1A] dark:text-[#F2F3F5] active:scale-95"
               >
-                {'+'}
+                +
               </button>
             </div>
           </div>
 
+          {/* Descripción a mano */}
           <div>
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Descripción a mano</label>
+            {etiqueta('Descripción a mano')}
             <textarea
               value={descripcionManual}
               onChange={(e) => setDescripcionManual(e.target.value)}
               rows={2}
-              className="w-full h-24 rounded-xl border border-[#CBD5E1] dark:border-[#3A3F46] bg-[#F5F6F8] dark:bg-[#1E2126] text-[#1A1A1A] dark:text-[#F2F3F5] p-3 resize-none focus:outline-none focus:border-[#1565C0] dark:focus:border-[#4C9AFF]"
+              placeholder="(opcional)"
+              className="campo-c"
+              style={{ height: '5rem', fontSize: '1rem' }}
             />
           </div>
 
+          {/* Fotos */}
           <div>
-            <label className="block text-sm font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Fotos</label>
-            <div className="flex gap-2 mb-3">
-              {(registro.fotos ?? []).map((f, idx) => (
-                <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#F5F6F8] dark:bg-[#1E2126]">
-                  <img
-                    src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                  <button
-                    onClick={() => setFotosParaBorrar((prev) => [...prev, f.storage_path])}
-                    className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 text-xs"
+            {etiqueta('Fotos')}
+            <div className="flex flex-wrap gap-2 mb-2">
+              {(registro.fotos ?? []).map((f, idx) => {
+                const borrada = fotosParaBorrar.includes(f.storage_path);
+                return (
+                  <div
+                    key={`f-${idx}`}
+                    className="relative rounded-xl overflow-hidden bg-suave"
+                    style={{ width: '4.5rem', height: '4.5rem', opacity: borrada ? 0.35 : 1 }}
                   >
-                    🗑
-                  </button>
-                </div>
-              ))}
-              {fotosPendientes.map((archivo, idx) => (
-                <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#F5F6F8] dark:bg-[#1E2126] flex items-center justify-center">
-                  <span className="text-xs">+</span>
-                  <button onClick={() => quitarFotoPendiente(idx)} className="absolute top-1 right-1 bg-red-500/90 text-white rounded-full p-1 text-xs">
-                    🗑
+                    <img src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`} alt="" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFotosParaBorrar((prev) => (borrada ? prev.filter((p) => p !== f.storage_path) : [...prev, f.storage_path]))
+                      }
+                      className="btn-c btn-rojo absolute"
+                      style={{ top: 4, right: 4, width: '1.7rem', height: '1.7rem', borderRadius: 9999, padding: 0, fontSize: '0.75rem' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
+
+              {fotosPendientes.map((a, idx) => (
+                <div key={`p-${idx}`} className="relative rounded-xl overflow-hidden bg-suave" style={{ width: '4.5rem', height: '4.5rem' }}>
+                  <img src={a.url} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => quitarFotoPendiente(idx)}
+                    className="btn-c btn-rojo absolute"
+                    style={{ top: 4, right: 4, width: '1.7rem', height: '1.7rem', borderRadius: 9999, padding: 0, fontSize: '0.75rem' }}
+                  >
+                    ✕
                   </button>
                 </div>
               ))}
             </div>
+
             <input
+              ref={inputFotosRef}
               type="file"
               accept="image/*"
               multiple
               onChange={agregarFotos}
-              className="block w-full text-sm text-[#6B7280] dark:text-[#9CA3AF] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[#1565C0] file:text-white hover:file:bg-[#0D4F9B]"
+              style={{ display: 'none' }}
             />
+            <button type="button" className="btn-c w-full" style={{ height: '2.9rem', fontSize: '0.9rem' }} onClick={() => inputFotosRef.current?.click()}>
+              + AGREGAR FOTO
+            </button>
           </div>
-        </div>
 
-        <div className="p-4 border-t border-[#E5E7EB] dark:border-[#2C3138] flex gap-3">
+          {/* Botones */}
+          <div className="grid grid-cols-2 gap-3 mt-1">
+            <button type="button" className="btn-c" style={{ height: '3.2rem', fontSize: '1rem' }} onClick={onCerrar}>
+              CANCELAR
+            </button>
+            <button
+              type="button"
+              className="btn-c btn-rojo"
+              style={{ height: '3.2rem', fontSize: '1rem' }}
+              onClick={guardarCambios}
+              disabled={guardando}
+            >
+              {guardando ? 'GUARDANDO…' : 'GUARDAR'}
+            </button>
+          </div>
+
           <button
-            onClick={onCerrar}
-            className="flex-1 h-12 bg-[#F5F6F8] dark:bg-[#1E2126] border border-[#CBD5E1] dark:border-[#3A3F46] text-[#1A1A1A] dark:text-[#F2F3F5] rounded-xl font-bold active:opacity-90"
+            type="button"
+            className="w-full texto-cancelar"
+            style={{ height: '2.6rem', fontSize: '0.85rem', fontWeight: 800, background: 'none', border: 'none', cursor: 'pointer' }}
+            onClick={borrarRegistroCompleto}
           >
-            CANCELAR
-          </button>
-          <button
-            onClick={guardarCambios}
-            disabled={guardando}
-            className="flex-1 h-12 bg-[#1565C0] text-white rounded-xl font-bold active:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {guardando ? 'GUARDANDO…' : 'GUARDAR CAMBIOS'}
+            ELIMINAR REGISTRO
           </button>
         </div>
-        <button
-          onClick={borrarRegistroCompleto}
-          className="w-full h-10 bg-transparent text-[#DC2626] dark:text-[#FCA5A5] text-sm font-bold mt-2 hover:opacity-80"
-        >
-          ELIMINAR REGISTRO
-        </button>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

@@ -34,7 +34,7 @@ Dos pantallas:
   - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)
   - Cantidad **arranca en 1**; flechas ± y grilla 1-50 / 51-100
   - Descripción automática y a mano
-  - Botones fijos GUARDAR / VER / SIG
+  - Botones fijos GUARDAR / VER / SIG, los cuatro de la **misma altura (54 px)** y el grupo **centrado** al ancho de la pantalla
 - Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
   - **Exportar a Excel** (con fotos, para WhatsApp)
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
@@ -102,4 +102,4 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-30/11/2026 · RAUL26 — Lunes. Hecho y verificado en local: logo de Toyota y título TOYOTA STOCK; app de 450 px y cuadro de foto 200 x 235; VER, aviso de duplicado y editor de registros rehechos con el estilo nuevo (fichas de 128 px con foto chica flotando y botones Editar/Eliminar que funcionan); corregidos 5 bichos (foto sin anotar en la base, ruta de foto que no se pedía, EDITAR que no abría por consulta mal armada, registros sin descripción que no aparecían, y el flujo de la cámara con `multiple`); recuperadas las 3 fotos viejas que estaban sin anotar. Queda pendiente único: el 404 de la app en la nube (incidente de Cloudflare, no es del código).
+30/11/2026 · RAUL26 — Lunes, tarde. Verificado TODO en la nube (`app-conteo-stock.garciajesusraul.workers.dev`, responde 200): logo Toyota + título TOYOTA STOCK; app de 450 px con cuadro de foto 200 x 235; VER/aviso/editor rehechos con el estilo nuevo y Editar + Eliminar funcionando; 5 bichos corregidos (foto sin anotar en la base, ruta de foto que no se pedía, EDITAR que no abría, registros sin descripción que no aparecían, cámara con `multiple`); las 3 fotos viejas recuperadas; barra de abajo con los 4 botones de la misma altura y centrada. El "404" era la dirección mal anotada: la URL real es `app-conteo-stock.garciajesusraul.workers.dev`.

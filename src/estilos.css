@@ -338,6 +338,10 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   box-shadow: 0 3px 10px rgba(228, 0, 43, 0.35);
 }
 
+/* Modo pantalla completa: se esconde la barra de arriba (la de abajo queda para poder salir) */
+.app-pantalla-completa .barra-top { display: none; }
+.app-pantalla-completa main { padding-top: 0.5rem; }
+
 /* Barra superior */
 .barra-top {
   background: var(--barra);

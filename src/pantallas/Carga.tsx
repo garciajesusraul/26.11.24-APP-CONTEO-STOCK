@@ -26,6 +26,7 @@ import {
   IconoTeclado,
   IconoGuardar,
   IconoImagen,
+  IconoPantallaCompleta,
 } from '../comp/Iconos';
 import type { Usuario } from '../lib/tipos';
 
@@ -87,6 +88,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   // ---------- Preguntar antes de ir a VER/SIG ----------
   const [verPregunta, setVerPregunta] = useState(false);
 
+  // ---------- Pantalla completa ----------
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  const pantallaCompletaFallback = useRef(false);
+
   useEffect(() => {
     (async () => {
       const us = await listarUsuarios();
@@ -94,6 +99,41 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       if (us.length > 0) setUsuario(us[0].nombre);
     })();
   }, []);
+
+  // Si el usuario sale con Escape u otra tecla, el botón vuelve a su estado
+  useEffect(() => {
+    const alCambiar = () => {
+      if (!pantallaCompletaFallback.current) setPantallaCompleta(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', alCambiar);
+    return () => document.removeEventListener('fullscreenchange', alCambiar);
+  }, []);
+
+  const alternarPantallaCompleta = async () => {
+    if (pantallaCompleta) {
+      if (pantallaCompletaFallback.current) {
+        pantallaCompletaFallback.current = false;
+        setPantallaCompleta(false);
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        setPantallaCompleta(false);
+      }
+      return;
+    }
+
+    if (document.documentElement.requestFullscreen) {
+      try {
+        await document.documentElement.requestFullscreen();
+        setPantallaCompleta(true);
+        return;
+      } catch {
+        // Algunos celulares (iPhone) no permiten fullscreen nativo: usamos el modo interno
+      }
+    }
+    pantallaCompletaFallback.current = true;
+    setPantallaCompleta(true);
+  };
 
   const esVacio = claveCodigo(codigo) === '';
   const mostrarColumnaFila = sector !== 'ESCOBILLAS' && sector !== 'E';
@@ -346,7 +386,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const foto1 = todasLasFotos()[0];
 
   return (
-    <div className="min-h-100dvh" style={{ background: 'var(--fondo)', color: 'var(--texto)', paddingBottom: '5.5rem' }}>
+    <div
+      className={`min-h-100dvh${pantallaCompleta ? ' app-pantalla-completa' : ''}`}
+      style={{ background: 'var(--fondo)', color: 'var(--texto)', paddingBottom: '5.5rem' }}
+    >
       {/* ─── Barra superior ─── */}
       <header className="barra-top">
         <div className="marca">
@@ -612,6 +655,17 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             width: '100%',
           }}
         >
+          {/* Pantalla completa */}
+          <button
+            type="button"
+            className="btn-c"
+            style={{ width: '3.4rem', height: '3.4rem', flexShrink: 0 }}
+            onClick={alternarPantallaCompleta}
+            title={pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          >
+            <IconoPantallaCompleta size={20} salir={pantallaCompleta} />
+          </button>
+
           <div className="cantidad-c">
             <button type="button" onClick={() => cambiarCantidad(-1)}>
               −

@@ -146,6 +146,23 @@ export function IconoLuna({ size = 22, className }: P) {
   );
 }
 
+/* Pantalla completa (esquinas afuera / adentro) */
+export function IconoPantallaCompleta({ size = 22, className, salir = false }: P & { salir?: boolean }) {
+  return (
+    <svg {...base(size)} className={className}>
+      {salir ? (
+        <>
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /* Letra A (tamaño de letra) */
 export function IconoLetra({ size = 22, className }: P) {
   return (

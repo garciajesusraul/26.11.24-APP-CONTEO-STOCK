@@ -35,6 +35,7 @@ Dos pantallas:
   - Cantidad **arranca en 1**; flechas ± y grilla 1-50 / 51-100
   - Descripción automática y a mano
   - Botones fijos GUARDAR / VER / SIG, los cuatro de la **misma altura** y el grupo **centrado** al ancho de la pantalla
+  - A la izquierda del control de cantidad hay un botón de **pantalla completa**: al tocarlo entra (se esconde la barra de arriba) y al volver a tocarlo sale. Usa el fullscreen del navegador y, si el celular no lo permite (iPhone), usa un modo interno que oculta la barra superior.
   - Cuadro de la foto: **mitad del ancho de la tarjeta** y del **mismo alto que la columna de la izquierda** (queda como la imagen de referencia del usuario)
   - El cuadro del código acepta el **teclado del celular** (solo deja letras, números y espacios). El botón **abc123** sigue abriendo el teclado propio.
 - **Tamaño de la app (⚙ Opciones):** desplegable de **50% a 150%**, arranca en **80%**. Todo (letras, botones, fotos, ancho) se achica o crece junto. Se guarda y se acuerda al cerrar.

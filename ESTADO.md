@@ -92,6 +92,7 @@ cmd /c npm run build   # compilar (debe pasar sin errores)
 
 GitHub privado: `https://github.com/garciajesusraul/26.11.24-APP-CONTEO-STOCK.git`
 Rama `main`. Commits recientes:
+- `40e421f` logo Toyota + título TOYOTA STOCK, app 450 px, VER/aviso/editor rehechos, 5 bichos corregidos
 - `a23bc19` grilla de cantidad con fondo sólido, foto con botón + y cuadro más grande
 - `42c74be` ajustes de pantalla CARGA, teclados, opciones con desplegable de letra
 - `fe6c527` claves Supabase directo en el código

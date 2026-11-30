@@ -27,7 +27,7 @@ Dos pantallas:
   - Usuario arriba (ancho completo)
   - App de **450 px de ancho** (medido del screenshot del usuario), cuadro de **FOTO arriba a la derecha de 200 x 235 px**, columna izquierda más angosta (como el screenshot)
   - La foto se saca con el botón **+** rojo que está dentro del cuadro (abre la cámara directo). **NO hay más botón "SACAR FOTO"**. Tocar la foto ya cargada abre el visor.
-  - Título de la barra: **TOYOTA STOCK**, con el logo de Toyota (`public/logo-toyota.png`, 506x330, 27 KB, recortado del archivo que eligió el usuario). También está en el título de la pestaña (`index.html`).
+  - Título de la barra: **TOYOTA STOCK**, con el logo de Toyota (`public/logo-toyota.png`, 120x86, 19 KB: es el emblema plateado que el usuario adjuntó, recortado al dibujo). También está en el título de la pestaña (`index.html`).
   - Fila con flechas ▲ ▼ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
   - Posición I / C / D
   - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)

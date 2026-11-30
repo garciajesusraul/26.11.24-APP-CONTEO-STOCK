@@ -38,7 +38,8 @@ const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqu
   { valor: 'ESCOBILLAS', etiqueta: 'Sector Escobillas' },
 ];
 
-const ANCHO_PANTALLA = 450;
+// Ancho de la app en rem: al cambia el tamaño de la app (%), el ancho se achica o crece con todo lo demas
+const ANCHO_PANTALLA = '28.125rem';
 
 export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => void }) {
   // ---------- Ajustes ----------
@@ -154,7 +155,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     setFila(Math.min(Math.max(actual + delta, 1), max));
   };
 
-  const onCodigoCambio = (v: string) => setCodigo(v.replace(/-/g, ''));
+  const onCodigoCambio = (v: string) => setCodigo(v.replace(/[^A-Za-zÑñ0-9 ]/g, '').toUpperCase());
 
   const confirmarCodigo = async () => {
     const key = claveCodigo(codigo);
@@ -450,10 +451,10 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             </div>
 
             {/* Foto */}
-            <div className="flex-shrink-0" style={{ width: 200 }}>
+            <div className="flex-shrink-0" style={{ width: 'min(12.5rem, 50%)', alignSelf: 'stretch' }}>
               <div
                 className="foto-caja w-full"
-                style={{ height: 235, position: 'relative', overflow: 'hidden' }}
+                style={{ height: '100%', position: 'relative', overflow: 'hidden' }}
                 onClick={() => (nFotos > 0 ? abrirVisor(visorIndice) : sacarFoto())}
               >
                 {foto1 ? (
@@ -471,7 +472,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
                       type="button"
                       className="foto-mas"
                       title="Sacar otra foto"
-                      style={{ position: 'absolute', right: 10, bottom: 10 }}
+                      style={{ position: 'absolute', right: '0.6rem', bottom: '0.6rem' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         sacarFoto();
@@ -537,12 +538,18 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
         {/* ─── Tarjeta 2: código ─── */}
         <div className="tarjeta-c p-3 mb-3">
           <div className="flex items-center gap-2">
+            {/* Si toco acentro: se abre el teclado del celular. Si toco el abc123: el teclado propio. */}
             <input
               value={codigo}
               onChange={(e) => onCodigoCambio(e.target.value)}
               onBlur={confirmarCodigo}
-              placeholder=""
-              readOnly
+              placeholder="Código del artículo"
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
               className="campo-c flex-1"
               style={{ height: '3.4rem', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }}
             />

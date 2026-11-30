@@ -20,10 +20,13 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
 
   const buscaRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Guarda con un ref (no con el estado) para no volver a cargar en bucle
+  const cargandoRef = useRef(false);
 
   const cargarPagina = useCallback(
     async (nuevoOffset: boolean) => {
-      if (cargando) return;
+      if (cargandoRef.current) return;
+      cargandoRef.current = true;
       setCargando(true);
       setError(null);
       try {
@@ -46,9 +49,10 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
       } finally {
         setCargando(false);
         setCargandoMas(false);
+        cargandoRef.current = false;
       }
     },
-    [buscar, offset, cargando]
+    [buscar, offset]
   );
 
   useEffect(() => {
@@ -175,7 +179,7 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
         </div>
       </header>
 
-      <main className="mx-auto px-3 py-3" style={{ maxWidth: esCompu ? 1240 : 450, paddingBottom: '2.5rem' }}>
+      <main className="mx-auto px-3 py-3" style={{ maxWidth: esCompu ? '78rem' : '28.125rem', paddingBottom: '2.5rem' }}>
         {error && (
           <div
             className="mb-3 p-2 rounded-xl text-sm"

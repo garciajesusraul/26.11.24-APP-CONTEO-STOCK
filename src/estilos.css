@@ -635,9 +635,9 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
     padding: 1rem;
   }
   .teclado-caja {
-    width: 430px;
+    width: 27rem;
     max-width: 100%;
-    height: 660px;
+    height: 41rem;
     max-height: 90dvh;
     background: var(--fondo);
     border: 1px solid var(--borde);

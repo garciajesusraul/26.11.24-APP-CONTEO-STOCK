@@ -77,13 +77,13 @@ export function PanelOpciones({
             <p className="text-sm mt-2 texto-medio">Se recuerda al cerrar la app.</p>
           </div>
 
-          {/* Tamaño de letra (desplegable) */}
+          {/* Tamaño de la app (desplegable) */}
           <div className="tarjeta-c p-3">
             <div className="flex items-center gap-2 mb-3">
               <span className="texto-rojo flex">
                 <IconoLetra size={20} />
               </span>
-              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Tamaño de letra</span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Tamaño de la app</span>
             </div>
             <Selector
               valor={String(escala)}
@@ -92,7 +92,9 @@ export function PanelOpciones({
               onCambio={(v) => setEscala(Number(v) as Escala)}
               alto="3.4rem"
             />
-            <p className="text-sm mt-2 texto-medio">Afecta a toda la app. Se recuerda al cerrar.</p>
+            <p className="text-sm mt-2 texto-medio">
+              Achica o agranda toda la app (botones, letras y fotos). Se recuerda al cerrar.
+            </p>
           </div>
 
           <button type="button" className="btn-c w-full" style={{ height: '3.2rem' }} onClick={onCerrar}>

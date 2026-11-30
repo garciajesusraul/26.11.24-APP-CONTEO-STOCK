@@ -6,20 +6,22 @@ import Ver from './pantallas/Ver';
 import { PanelOpciones } from './comp/PanelOpciones';
 
 export default function App() {
+  // Los ajustes se leen una sola vez, al arrancar (así no se pisan con el valor inicial)
+  const [ajustesIniciales] = useState(() => cargarAjustes());
+
   const [pantalla, setPantalla] = useState<'carga' | 'ver'>('carga');
   const [abrirOpciones, setAbrirOpciones] = useState(false);
-  const [tema, setTema] = useState<Tema>('claro');
-  const [escala, setEscala] = useState<Escala>(1.0);
+  const [tema, setTema] = useState<Tema>(ajustesIniciales.tema);
+  const [escala, setEscala] = useState<Escala>(ajustesIniciales.escala);
   const [exportando, setExportando] = useState(false);
   const [exportProgreso, setExportProgreso] = useState('');
 
   useEffect(() => {
-    const a = cargarAjustes();
-    setTema(a.tema);
-    setEscala(a.escala);
-    document.documentElement.setAttribute('data-tema', a.tema);
-    document.documentElement.style.setProperty('--escala', String(a.escala));
-  }, []);
+    document.documentElement.setAttribute('data-tema', tema);
+    document.documentElement.style.setProperty('--escala', String(escala));
+    guardarTema(tema);
+    guardarEscala(escala);
+  }, [tema, escala]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);

@@ -14,8 +14,9 @@ Dos pantallas:
 - **Datos:** Supabase (proyecto `uwsrekhbcpccutipuwiz`).
 - **Claves:** puestas DIRECTO en `src/lib/supabase.ts` (el Worker de Cloudflare no acepta variables de entorno para sitios estáticos). La clave es pública por diseño; la protección la da Supabase RLS.
 - **Hosting:** Cloudflare Worker (NO Pages):
-  - Producción: `https://26-11-24-app-conteo-stock.garciajesusraul.workers.dev`
+  - Producción: **`https://app-conteo-stock.garciajesusraul.workers.dev`** (el worker se llama `app-conteo-stock`; verificado que responde 200 el 30/11/2026)
   - Local: `http://localhost:5173` (o `http://192.168.9.12:5173` desde el celular en el mismo WiFi)
+  - OJO: la dirección vieja `26-11-24-app-conteo-stock.garciajesusraul.workers.dev` NO EXISTE (da 404). Estaba mal anotada y por eso se creía que la app estaba caída.
 - **Excel:** ExcelJS por CDN en `index.html`.
 
 ## Qué funciona hoy (verificado)
@@ -63,7 +64,7 @@ Dos pantallas:
 
 - El servidor de desarrollo de Vite **se quedó con CSS viejo** una vez (el navegador tenía 131 reglas y no aplicaba `max-w-md`). Se arregló matiendo el proceso de Vite y levantándolo de nuevo. **Si una clase nueva no aplica, reiniciar el dev server.**
 - Las clases CSS útiles (Tailwind-like, hechas a mano) están en `src/estilos.css`: `.grid-cols-N`, `.max-w-md`, `.items-center`, colores semánticos, etc. Cuando se agregue una clase nueva al JSX, verificar que exista en el CSS.
-- **Problema del deploy: la app en la nube (workers.dev) está dando 404** desde hace un rato. Se investigó: hay un **incidente activo de Cloudflare sobre Workers** (estado: identified, fix en camino, started 2026-11-10). El status oficial dice que los Workers ya desplegados "no se ven afectados" pero la URL actual responde 404 igual. Pendiente: re-chequear la URL cuando pase el fix / si sigue igual, reinstalar el worker. Mientras tanto, la app **sí funciona en local** (localhost:5173).
+- **El "404 de la nube" era una dirección mal anotada.** La app SIEMPRE estuvo andando: el worker es `app-conteo-stock` y su URL real es `https://app-conteo-stock.garciajesusrul.workers.dev`. La que había anotada (`26-11-24-...`) no existe. Verificado el 30/11/2026: responde 200 y sirve la última versión publicada desde GitHub (los deploys se hacen solos al pusear a `main`).
 - **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. **TODOS los componentes fueron reescritos con el estilo nuevo** (30/11/2026): VER, aviso de duplicado, editor de registros, grilla, teclados, modal. Quedan por revisar a ojo: la pantalla de exportar (en `App.tsx`) y el panel de opciones (funcionales, estilo sin repasar).
 
 ## Hecho el lunes 30/11/2026 (verificado en local)

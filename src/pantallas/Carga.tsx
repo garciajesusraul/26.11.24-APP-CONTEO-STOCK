@@ -593,8 +593,18 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       </main>
 
       {/* ─── Barra inferior ─── */}
-      <div className="barra-bottom" style={{ justifyContent: 'space-between' }}>
-        <div style={{ maxWidth: ANCHO_PANTALLA, margin: '0 auto', display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%' }}>
+      <div className="barra-bottom">
+        <div
+          style={{
+            maxWidth: ANCHO_PANTALLA,
+            margin: '0 auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.6rem',
+            width: '100%',
+          }}
+        >
           <div className="cantidad-c">
             <button type="button" onClick={() => cambiarCantidad(-1)}>
               −

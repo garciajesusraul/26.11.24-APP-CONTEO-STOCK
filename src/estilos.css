@@ -402,8 +402,9 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   flex-shrink: 0;
 }
 .cantidad-c button {
-  width: 2.8rem;
-  height: 2.6rem;
+  width: 2.9rem;
+  /* -2px para compensar el borde del contenedor y quedar de la misma altura que los otros botones */
+  height: calc(3.4rem - 2px);
   border: none;
   background: transparent;
   color: var(--texto);
@@ -424,7 +425,7 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   color: var(--texto);
   border-left: 1px solid var(--borde);
   border-right: 1px solid var(--borde);
-  height: 2.6rem;
+  height: calc(3.4rem - 2px);
   display: flex;
   align-items: center;
   justify-content: center;

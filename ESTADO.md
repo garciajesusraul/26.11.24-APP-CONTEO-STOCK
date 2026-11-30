@@ -39,6 +39,8 @@ Dos pantallas:
   - Cuadro de la foto: **mitad del ancho de la tarjeta** y del **mismo alto que la columna de la izquierda** (queda como la imagen de referencia del usuario)
   - El cuadro del código acepta el **teclado del celular** (solo deja letras, números y espacios). El botón **abc123** sigue abriendo el teclado propio.
 - **Tamaño de la app (⚙ Opciones):** desplegable de **50% a 150%**, arranca en **80%**. Todo (letras, botones, fotos, ancho) se achica o crece junto. Se guarda y se acuerda al cerrar.
+- **Nuevo cuadro "Descripción alternativa":** abajo del de DESCRIPCION, con fondo gris y texto en negrita, consulta la tabla `nombres_sp` (Excel `Otra fuente de nombres\SpArticulos.xlsx`, 15.005 códigos) con la misma normalización del catálogo oficial. **No se guarda en el registro ni sale en VER/Excel** (solo se muestra al cargar). Cada cuadro automático (oficial y alternativo) tiene un botón de **clonar** que copia su texto a DESCRIPCION.
+- **DESCRIPCION** (antes "Descripción a mano") va justo debajo del código y es **obligatoria** (se escribe o se clona). Verificado: clonar copia "FILTRO ACEITE" y GUARDAR con el cuadro vacío avisa "Faltan datos: Descripción…".
 - Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
   - **Exportar a Excel** (con fotos, para WhatsApp)
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
@@ -105,5 +107,7 @@ Rama `main`. Commits recientes:
 - `f954adf` Fase 1: esqueleto completo
 
 ## Última actualización
+
+30/11/2026 · RAUL26 — Se agregó el cuadro de Descripción alternativa (fuente SpArticulos.xlsx) con botones clonar, se reordenaron los cuadros y DESCRIPCION pasó a ser obligatoria. PENDIENTE: el usuario debe pegar `06-nombres-sp.sql` en el SQL Editor de Supabase para crear la tabla `nombres_sp` (con la publishable key no se pueden crear tablas) y después correr `python importar-nombres-sp.py` para subir los 15.005 nombres. La app ya funciona sin la tabla (el cuadro queda vacío).
 
 30/11/2026 · RAUL26 — Cierre del día. Verificado en local a 390 px de celular y en la nube (`app-conteo-stock.garciajesusraul.workers.dev`). Último cambio: pantalla de exportar a Excel con el estilo nuevo y revisión final de clases CSS. La base quedó SIN registros (se borró el de prueba); al cargar uno nuevo desde CARGA, el circuito completo (foto → guardar → VER → editar/eliminar) quedó probado y funcionando. Hecho hoy: tamaño de la app con desplegable de 50% a 150% (arranca en 80%; todas las medidas pasaron a rem para que todo se escale junto); cuadro de la foto a la mitad del ancho de la tarjeta y del alto de la columna izquierda; el cuadro del código acepta el teclado del celular (abc123 sigue con el teclado propio); arreglado el bucle que dejaba "Cargando…" en VER cuando no hay registros. OJO: el usuario borró su registro de prueba, la base quedó SIN registros. Pendiente: que cargue registros nuevos desde el celu.

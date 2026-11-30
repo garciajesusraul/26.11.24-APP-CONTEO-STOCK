@@ -4,6 +4,7 @@ import {
   listarUsuarios,
   agregarUsuario,
   buscarDescripcion,
+  buscarDescripcionAlternativa,
   tieneSustitucion,
   buscarDuplicado,
   guardarConteo,
@@ -27,6 +28,7 @@ import {
   IconoGuardar,
   IconoImagen,
   IconoPantallaCompleta,
+  IconoClonar,
 } from '../comp/Iconos';
 import type { Usuario } from '../lib/tipos';
 
@@ -59,6 +61,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   // ---------- Artículo ----------
   const [codigo, setCodigo] = useState('');
   const [descripcionAuto, setDescripcionAuto] = useState<string | null>(null);
+  const [descripcionAlternativa, setDescripcionAlternativa] = useState<string | null>(null);
   const [descripcionManual, setDescripcionManual] = useState('');
   const [buscandoDescripcion, setBuscandoDescripcion] = useState(false);
   const [tieneSust, setTieneSust] = useState(false);
@@ -141,6 +144,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
 
   const obligatoriosFaltan: string[] = [];
   if (!usuario) obligatoriosFaltan.push('Usuario');
+  if (!descripcionManual.trim()) obligatoriosFaltan.push('Descripción');
   if (sector === 'E') {
     if (fila === null) obligatoriosFaltan.push('Fila');
     if (casillero === null) obligatoriosFaltan.push('Casillero');
@@ -201,13 +205,19 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     const key = claveCodigo(codigo);
     if (!key) {
       setDescripcionAuto(null);
+      setDescripcionAlternativa(null);
       setTieneSust(false);
       return;
     }
     setBuscandoDescripcion(true);
     try {
-      const [desc, sust] = await Promise.all([buscarDescripcion(codigo), tieneSustitucion(codigo)]);
+      const [desc, alt, sust] = await Promise.all([
+        buscarDescripcion(codigo),
+        buscarDescripcionAlternativa(codigo),
+        tieneSustitucion(codigo),
+      ]);
       setDescripcionAuto(desc);
+      setDescripcionAlternativa(alt);
       setTieneSust(sust);
     } finally {
       setBuscandoDescripcion(false);
@@ -374,6 +384,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
   const limpiarParaNuevo = () => {
     setCodigo('');
     setDescripcionAuto(null);
+    setDescripcionAlternativa(null);
     setDescripcionManual('');
     setCantidad(1);
     setFotosPendientes([]);
@@ -612,33 +623,84 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
           )}
         </div>
 
-        {/* ─── Tarjeta 3: descripción automática ─── */}
+        {/* ─── Tarjeta 3: DESCRIPCION (obligatoria) ─── */}
         <div className="tarjeta-c p-3 mb-3">
-          <div
-            className="w-full rounded-xl flex items-center px-3"
-            style={{
-              height: '3.4rem',
-              background: 'var(--tarjeta-suave)',
-              border: '1px solid var(--borde)',
-              color: descripcionAuto ? 'var(--texto)' : 'var(--placeholder)',
-              fontWeight: descripcionAuto ? 600 : 500,
-              fontSize: '1rem',
-            }}
-          >
-            {descripcionAuto || 'Descripción (automática)'}
+          <div className="text-sm texto-sec mb-2" style={{ fontWeight: 700 }}>
+            DESCRIPCION
           </div>
-        </div>
-
-        {/* ─── Tarjeta 4: descripción a mano ─── */}
-        <div className="tarjeta-c p-3 mb-3">
           <textarea
             value={descripcionManual}
             onChange={(e) => setDescripcionManual(e.target.value)}
             rows={3}
-            placeholder="Descripción a mano (opcional)..."
+            placeholder="Escribí la descripción o cloná una de abajo..."
             className="campo-c"
             style={{ height: '5.5rem', fontSize: '1rem' }}
           />
+        </div>
+
+        {/* ─── Tarjeta 4: descripciones automáticas (no se escriben, se clonan) ─── */}
+        <div className="tarjeta-c p-3 mb-3">
+          <div className="flex flex-col" style={{ gap: '0.4rem' }}>
+            <div
+              className="w-full rounded-xl flex items-center gap-2 px-3"
+              style={{
+                minHeight: '3.4rem',
+                background: 'var(--tarjeta-suave)',
+                border: '1px solid var(--borde)',
+              }}
+            >
+              <span
+                className="flex-1 min-w-0 truncate"
+                style={{
+                  color: descripcionAuto ? 'var(--texto)' : 'var(--placeholder)',
+                  fontWeight: 700,
+                  fontSize: '0.98rem',
+                }}
+              >
+                {descripcionAuto || 'Descripción (automática)'}
+              </span>
+              <button
+                type="button"
+                className="btn-c flex-shrink-0"
+                style={{ width: '2.4rem', height: '2.4rem', borderRadius: '0.7rem' }}
+                title="Clonar en DESCRIPCION"
+                disabled={!descripcionAuto}
+                onClick={() => descripcionAuto && setDescripcionManual(descripcionAuto)}
+              >
+                <IconoClonar size={17} />
+              </button>
+            </div>
+
+            <div
+              className="w-full rounded-xl flex items-center gap-2 px-3"
+              style={{
+                minHeight: '3.4rem',
+                background: 'var(--tarjeta-suave)',
+                border: '1px solid var(--borde)',
+              }}
+            >
+              <span
+                className="flex-1 min-w-0 truncate"
+                style={{
+                  color: descripcionAlternativa ? 'var(--texto)' : 'var(--placeholder)',
+                  fontWeight: 700,
+                  fontSize: '0.98rem',
+                }}
+              >
+                {descripcionAlternativa || 'Descripción alternativa'}
+              </span>
+              <button
+                type="button"
+                className="btn-c flex-shrink-0"
+                style={{ width: '2.4rem', height: '2.4rem', borderRadius: '0.7rem' }}
+                title="Clonar en DESCRIPCION"
+                disabled={!descripcionAlternativa}
+                onClick={() => descripcionAlternativa && setDescripcionManual(descripcionAlternativa)}
+              >
+                <IconoClonar size={17} />
+              </button>
+            </div>
+          </div>
         </div>
       </main>
 

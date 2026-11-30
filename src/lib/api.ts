@@ -42,6 +42,31 @@ export async function buscarDescripcion(codigo: string) {
   return data[0].descripcion ?? null;
 }
 
+/** Nombre alternativo del listado SpArticulos (tabla nombres_sp). Nunca rompe la pantalla si la tabla no existe todavía. */
+export async function buscarDescripcionAlternativa(codigo: string): Promise<string | null> {
+  const key = (txt: string) =>
+    (txt ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 30)
+      .replace(/ /g, '');
+  try {
+    const { data, error } = await supabase
+      .from('nombres_sp')
+      .select('nombre')
+      .eq('codigo_key', key(codigo))
+      .limit(1);
+    if (error) return null;
+    return data?.[0]?.nombre ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Sustituciones ----------
 export async function tieneSustitucion(codigo: string) {
   const key = (txt: string) =>

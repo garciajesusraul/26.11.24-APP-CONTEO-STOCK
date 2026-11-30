@@ -34,7 +34,10 @@ Dos pantallas:
   - Código + botón `abc123` (teclado propio a pantalla completa, acepta teclado físico de la PC)
   - Cantidad **arranca en 1**; flechas ± y grilla 1-50 / 51-100
   - Descripción automática y a mano
-  - Botones fijos GUARDAR / VER / SIG, los cuatro de la **misma altura (54 px)** y el grupo **centrado** al ancho de la pantalla
+  - Botones fijos GUARDAR / VER / SIG, los cuatro de la **misma altura** y el grupo **centrado** al ancho de la pantalla
+  - Cuadro de la foto: **mitad del ancho de la tarjeta** y del **mismo alto que la columna de la izquierda** (queda como la imagen de referencia del usuario)
+  - El cuadro del código acepta el **teclado del celular** (solo deja letras, números y espacios). El botón **abc123** sigue abriendo el teclado propio.
+- **Tamaño de la app (⚙ Opciones):** desplegable de **50% a 150%**, arranca en **80%**. Todo (letras, botones, fotos, ancho) se achica o crece junto. Se guarda y se acuerda al cerrar.
 - Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
   - **Exportar a Excel** (con fotos, para WhatsApp)
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
@@ -102,4 +105,4 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-30/11/2026 · RAUL26 — Lunes, tarde. Verificado TODO en la nube (`app-conteo-stock.garciajesusraul.workers.dev`, responde 200): logo Toyota + título TOYOTA STOCK; app de 450 px con cuadro de foto 200 x 235; VER/aviso/editor rehechos con el estilo nuevo y Editar + Eliminar funcionando; 5 bichos corregidos (foto sin anotar en la base, ruta de foto que no se pedía, EDITAR que no abría, registros sin descripción que no aparecían, cámara con `multiple`); las 3 fotos viejas recuperadas; barra de abajo con los 4 botones de la misma altura y centrada. El "404" era la dirección mal anotada: la URL real es `app-conteo-stock.garciajesusraul.workers.dev`.
+30/11/2026 · RAUL26 — Lunes, noche. Verificado en local a 390 px de celular y en la nube. Hecho hoy: tamaño de la app con desplegable de 50% a 150% (arranca en 80%; todas las medidas pasaron a rem para que todo se escale junto); cuadro de la foto a la mitad del ancho de la tarjeta y del alto de la columna izquierda; el cuadro del código acepta el teclado del celular (abc123 sigue con el teclado propio); arreglado el bucle que dejaba "Cargando…" en VER cuando no hay registros. OJO: el usuario borró su registro de prueba, la base quedó SIN registros. Pendiente: que cargue registros nuevos desde el celu.

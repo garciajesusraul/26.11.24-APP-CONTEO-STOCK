@@ -4,6 +4,8 @@ import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, Tema, Escala
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
 import { PanelOpciones } from './comp/PanelOpciones';
+import { PantallaBloqueo } from './comp/PantallaBloqueo';
+import { estaDesbloqueado } from './lib/seguridad';
 import { IconoExcel, IconoWhatsapp } from './comp/Iconos';
 
 export default function App() {
@@ -19,6 +21,7 @@ export default function App() {
   const [archivoCompartir, setArchivoCompartir] = useState<{ blob: Blob; nombre: string } | null>(null);
   const [usuarioActual, setUsuarioActual] = useState(ajustesIniciales.usuario);
   const [modoPendiente, setModoPendiente] = useState<'exportar' | 'compartir' | null>(null);
+  const [bloqueado, setBloqueado] = useState(!estaDesbloqueado());
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);
@@ -106,6 +109,7 @@ export default function App() {
           setEscala={setEscala}
           onExportar={() => pedirModo('exportar')}
           onCompartir={() => pedirModo('compartir')}
+          usuarioActual={usuarioActual}
         />
       )}
 
@@ -188,6 +192,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {bloqueado && <PantallaBloqueo onDesbloquear={() => setBloqueado(false)} />}
 
       {modoPendiente && (
         <div className="modal-fondo">

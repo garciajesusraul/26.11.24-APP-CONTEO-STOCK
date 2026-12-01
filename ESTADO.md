@@ -51,6 +51,11 @@ Dos pantallas:
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
   - **Tamaño de letra como desplegable**
 - Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.
+- **Claves de acceso (01/12/2026):**
+  - Al arrancar la app se pide una clave **una sola vez por dispositivo** (por defecto **2026**). Se guarda `stock_desbloqueado`. Si está mal, muestra "Contraseña incorrecta".
+  - **Raúl**, al elegirlo en la lista de usuarios, debe poner la clave **1123** la primera vez en ese dispositivo; después se recuerda (`stock_raul_autorizado`). Si está mal, no se cambia de usuario.
+  - En Opciones de **Raúl** hay una sección "Contraseña de inicio" para cambiar la clave de arranque (pide la actual y la nueva, mínimo 4 dígitos). Sin texto de "administrador".
+  - **Pendiente:** el usuario dijo que más adelante explicará qué hacer cuando "Raúl cierre el conteo" (debería volver a pedir la clave de inicio; ya existe la función `bloquearApp()` en `src/lib/seguridad.ts` lista para usar).
 - Pantalla VER: **rehecha con el estilo nuevo**. Buscador en vivo, últimos 50 + `Cargar más`, tabla en PC, y en el celular **fichas compactas de 128 px** (foto chica de 3.4rem flotando a la izquierda, el texto la rodea) con botones **Editar** y **Eliminar** en cada ficha. Editar abre el editor y Eliminar borra el registro (con confirmación). Verificado: editar abre, eliminar borra, las miniaturas de foto se ven.
 - Grilla de cantidad (1-50 / 51-100): reescrita con el estilo nuevo, **fondo sólido** (panel blanco + teclas grises, el elegido en rojo). Antes usaba clases de Tailwind viejas y por eso se veía transparente.
 - **Bichos de la foto y de VER, todos corregidos y verificados (30/11/2026):**

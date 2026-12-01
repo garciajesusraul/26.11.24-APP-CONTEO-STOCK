@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
+import { leerClaveInicio, guardarClaveInicio, claveCorrecta } from '../lib/seguridad';
 import { Selector } from './Selector';
-import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp } from './Iconos';
+import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado } from './Iconos';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -11,6 +13,7 @@ export interface PanelOpcionesProps {
   setEscala: (e: Escala) => void;
   onExportar: () => void;
   onCompartir: () => void;
+  usuarioActual: string;
 }
 
 export function PanelOpciones({
@@ -22,7 +25,29 @@ export function PanelOpciones({
   setEscala,
   onExportar,
   onCompartir,
+  usuarioActual,
 }: PanelOpcionesProps) {
+  const [claveActual, setClaveActual] = useState('');
+  const [claveNueva, setClaveNueva] = useState('');
+  const [mensajeClave, setMensajeClave] = useState('');
+
+  const esRaul = usuarioActual.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'raul';
+
+  const cambiarClave = () => {
+    if (!claveCorrecta(claveActual, leerClaveInicio())) {
+      setMensajeClave('La contraseña actual es incorrecta');
+      return;
+    }
+    if (!/^\d+$/.test(claveNueva) || claveNueva.length < 4) {
+      setMensajeClave('La nueva contraseña debe tener al menos 4 números');
+      return;
+    }
+    guardarClaveInicio(claveNueva);
+    setMensajeClave('Contraseña cambiada');
+    setClaveActual('');
+    setClaveNueva('');
+  };
+
   if (!abierto) return null;
 
   return (
@@ -109,6 +134,49 @@ export function PanelOpciones({
               Achica o agranda toda la app (botones, letras y fotos). Se recuerda al cerrar.
             </p>
           </div>
+
+          {esRaul && (
+            <div className="tarjeta-c p-3">
+              <div className="flex items-center gap-2 mb-3">
+                <span className="texto-rojo flex">
+                  <IconoCandado size={20} />
+                </span>
+                <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Contraseña de inicio</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <input
+                  value={claveActual}
+                  onChange={(e) => {
+                    setClaveActual(e.target.value.replace(/[^0-9]/g, ''));
+                    setMensajeClave('');
+                  }}
+                  inputMode="numeric"
+                  placeholder="Contraseña actual"
+                  className="campo-c"
+                  style={{ height: '3rem' }}
+                />
+                <input
+                  value={claveNueva}
+                  onChange={(e) => {
+                    setClaveNueva(e.target.value.replace(/[^0-9]/g, ''));
+                    setMensajeClave('');
+                  }}
+                  inputMode="numeric"
+                  placeholder="Nueva contraseña"
+                  className="campo-c"
+                  style={{ height: '3rem' }}
+                />
+                <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3rem' }} onClick={cambiarClave}>
+                  CAMBIAR CONTRASEÑA
+                </button>
+                {mensajeClave && (
+                  <p className="text-xs texto-medio text-center" style={{ fontWeight: 700 }}>
+                    {mensajeClave}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           <button type="button" className="btn-c w-full" style={{ height: '3.2rem' }} onClick={onCerrar}>
             VOLVER

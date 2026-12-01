@@ -146,6 +146,17 @@ export function IconoLuna({ size = 22, className }: P) {
   );
 }
 
+/* Candado */
+export function IconoCandado({ size = 22, className }: P) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="5" y="10.5" width="14" height="10.5" rx="2.2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="15.5" r="1.3" fill="currentColor" />
+    </svg>
+  );
+}
+
 /* WhatsApp (burbuja de chat con teléfono) */
 export function IconoWhatsapp({ size = 22, className }: P) {
   return (

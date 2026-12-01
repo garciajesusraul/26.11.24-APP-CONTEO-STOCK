@@ -12,6 +12,7 @@ import {
 import { subirFoto } from '../lib/fotos';
 import { claveCodigo } from '../lib/texto';
 import { guardarUsuario } from '../lib/ajustes';
+import { raulEstaAutorizado, autorizarRaul, claveCorrecta, CLAVE_RAUL_POR_DEFECTO } from '../lib/seguridad';
 import { Selector } from '../comp/Selector';
 import { TecladoAlfa } from '../comp/TecladoAlfa';
 import { TecladoNum } from '../comp/TecladoNum';
@@ -51,6 +52,9 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [abrirAgregarUsuario, setAbrirAgregarUsuario] = useState(false);
   const [nuevoUsuario, setNuevoUsuario] = useState('');
+  const [claveRaulAbierta, setClaveRaulAbierta] = useState(false);
+  const [claveRaul, setClaveRaul] = useState('');
+  const [errorClaveRaul, setErrorClaveRaul] = useState(false);
 
   // ---------- Ubicación ----------
   const [sector, setSector] = useState<'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'>('A');
@@ -155,6 +159,22 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?
   }
 
   // ---------- Handlers ----------
+  const esRaul = (nombre: string) =>
+    nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'raul';
+
+  const verificarClaveRaul = () => {
+    if (claveCorrecta(claveRaul, CLAVE_RAUL_POR_DEFECTO)) {
+      autorizarRaul();
+      setClaveRaulAbierta(false);
+      setClaveRaul('');
+      setErrorClaveRaul(false);
+      onUsuarioCambio('Raúl');
+    } else {
+      setErrorClaveRaul(true);
+      setClaveRaul('');
+    }
+  };
+
   const onUsuarioCambio = useCallback((v: string) => {
     if (v === '+ Agregar usuario') {
       setAbrirAgregarUsuario(true);
@@ -939,8 +959,14 @@ useEffect(() => {
                       borderColor: sel ? 'var(--rojo)' : 'var(--borde)',
                     }}
                     onClick={() => {
-                      onUsuarioCambio(u.nombre);
                       setAbrirAgregarUsuario(false);
+                      if (esRaul(u.nombre) && !raulEstaAutorizado()) {
+                        setClaveRaul('');
+                        setErrorClaveRaul(false);
+                        setClaveRaulAbierta(true);
+                        return;
+                      }
+                      onUsuarioCambio(u.nombre);
                     }}
                   >
                     {u.nombre}
@@ -961,6 +987,40 @@ useEffect(() => {
                 AGREGAR
               </button>
             </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ─── Clave para entrar como Raúl (se recuerda en este dispositivo) ─── */}
+      {claveRaulAbierta && (
+        <Modal abierto titulo="Contraseña" onCerrar={() => setClaveRaulAbierta(false)} ancho="22rem">
+          <div className="flex flex-col gap-3">
+            <p className="text-sm texto-medio text-center" style={{ fontWeight: 600 }}>
+              Ingresá la contraseña para usar el usuario Raúl.
+            </p>
+            <input
+              value={claveRaul}
+              onChange={(e) => {
+                setClaveRaul(e.target.value.replace(/[^0-9]/g, ''));
+                setErrorClaveRaul(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') verificarClaveRaul();
+              }}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Contraseña"
+              className="campo-c text-center"
+              style={{ height: '3.4rem', fontSize: '1.5rem', fontWeight: 800, letterSpacing: '0.3rem' }}
+            />
+            {errorClaveRaul && (
+              <p className="text-xs texto-rojo text-center" style={{ fontWeight: 700 }}>
+                Contraseña incorrecta
+              </p>
+            )}
+            <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem' }} onClick={verificarClaveRaul}>
+              INGRESAR
+            </button>
           </div>
         </Modal>
       )}

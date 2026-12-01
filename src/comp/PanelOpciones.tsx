@@ -1,6 +1,6 @@
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
 import { Selector } from './Selector';
-import { IconoExcel, IconoLuna, IconoLetra } from './Iconos';
+import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp } from './Iconos';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -10,6 +10,7 @@ export interface PanelOpcionesProps {
   escala: Escala;
   setEscala: (e: Escala) => void;
   onExportar: () => void;
+  onCompartir: () => void;
 }
 
 export function PanelOpciones({
@@ -20,6 +21,7 @@ export function PanelOpciones({
   escala,
   setEscala,
   onExportar,
+  onCompartir,
 }: PanelOpcionesProps) {
   if (!abierto) return null;
 
@@ -49,11 +51,22 @@ export function PanelOpciones({
               <span className="text-xs texto-sec ml-auto">con fotos</span>
             </div>
             <p className="text-sm mb-3 texto-medio">
-              Exporta todos los registros de todos los días con las fotos adentro. Se puede compartir por WhatsApp.
+              Todos los registros de todos los días con las fotos adentro.
             </p>
-            <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem' }} onClick={() => { onExportar(); onCerrar(); }}>
-              EXPORTAR A EXCEL
-            </button>
+            <div className="flex flex-col gap-2">
+              <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem' }} onClick={() => { onExportar(); onCerrar(); }}>
+                EXPORTAR A EXCEL
+              </button>
+              <button
+                type="button"
+                className="btn-c w-full"
+                style={{ height: '3.2rem', background: '#25D366', color: '#FFFFFF', borderColor: '#25D366' }}
+                onClick={() => { onCompartir(); onCerrar(); }}
+              >
+                <IconoWhatsapp size={19} />
+                COMPARTIR POR WHATSAPP
+              </button>
+            </div>
           </div>
 
           {/* Modo claro / oscuro (desplegable) */}

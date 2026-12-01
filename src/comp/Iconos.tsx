@@ -146,6 +146,16 @@ export function IconoLuna({ size = 22, className }: P) {
   );
 }
 
+/* WhatsApp (burbuja de chat con teléfono) */
+export function IconoWhatsapp({ size = 22, className }: P) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M8.6 9c.2 2.4 2.5 4.7 4.9 4.9l1-1.5-1.6-.7-.8.8a6 6 0 0 1-2.1-2.1l.8-.8-.7-1.6L8.6 9Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /* Clonar / copiar (dos hojas superpuestas) */
 export function IconoClonar({ size = 22, className }: P) {
   return (

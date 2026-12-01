@@ -137,20 +137,21 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
+/** Abre la hoja de compartir del celular con el Excel adjunto. Devuelve true si se pudo. */
+export async function compartirArchivo(blob: Blob, nombre: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !(navigator as any).share) return false;
+  try {
+    const archivo = new File([blob], nombre, { type: blob.type });
+    await (navigator as any).share({ files: [archivo], title: 'Conteo Stock', text: 'Conteo de stock' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Exportar a Excel: siempre descarga el archivo al celular. */
 export async function compartirExcel(blob: Blob, nombre: string): Promise<void> {
   const url = URL.createObjectURL(blob);
-  const archivo = new File([blob], nombre, { type: blob.type });
-
-  if (typeof navigator !== 'undefined' && (navigator as any).share) {
-    try {
-      await (navigator as any).share({ files: [archivo], title: 'Conteo Stock', text: 'Registro de conteo de stock' });
-      URL.revokeObjectURL(url);
-      return;
-    } catch {
-      // compartir no disponible, descargar
-    }
-  }
-
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;

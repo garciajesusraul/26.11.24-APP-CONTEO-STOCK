@@ -146,6 +146,17 @@ export function IconoLuna({ size = 22, className }: P) {
   );
 }
 
+/* Ojo (ver / ocultar) */
+export function IconoOjo({ size = 22, className, cerrado = false }: P & { cerrado?: boolean }) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="2.6" stroke="currentColor" strokeWidth="1.8" />
+      {cerrado && <path d="M4 20 20 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
 /* Candado */
 export function IconoCandado({ size = 22, className }: P) {
   return (

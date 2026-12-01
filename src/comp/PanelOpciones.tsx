@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
 import { leerClaveInicio, guardarClaveInicio, claveCorrecta } from '../lib/seguridad';
 import { Selector } from './Selector';
-import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado } from './Iconos';
+import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado, IconoOjo } from './Iconos';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -30,6 +30,7 @@ export function PanelOpciones({
   const [claveActual, setClaveActual] = useState('');
   const [claveNueva, setClaveNueva] = useState('');
   const [mensajeClave, setMensajeClave] = useState('');
+  const [mostrarClave, setMostrarClave] = useState(false);
 
   const esRaul = usuarioActual.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'raul';
 
@@ -143,6 +144,31 @@ export function PanelOpciones({
                 </span>
                 <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Contraseña de inicio</span>
               </div>
+              {/* Clave actual, se puede ver para el caso de que se olvide */}
+              <div
+                className="flex items-center justify-between gap-2 mb-3 p-2 rounded-xl"
+                style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-sm texto-sec" style={{ fontWeight: 700 }}>
+                    Clave actual:
+                  </span>
+                  <span className="font-mono" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--texto)' }}>
+                    {mostrarClave ? leerClaveInicio() : '••••'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-c flex-shrink-0"
+                  style={{ height: '2.3rem', padding: '0 0.7rem', fontSize: '0.8rem', gap: '0.35rem' }}
+                  onClick={() => setMostrarClave((v) => !v)}
+                  title={mostrarClave ? 'Ocultar clave' : 'Ver clave'}
+                >
+                  <IconoOjo size={17} cerrado={mostrarClave} />
+                  {mostrarClave ? 'OCULTAR' : 'VER'}
+                </button>
+              </div>
+
               <div className="flex flex-col gap-2">
                 <input
                   value={claveActual}

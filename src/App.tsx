@@ -1,18 +1,29 @@
-import { useState, useEffect } from 'react';
-import { generarExcelConFotos, compartirExcel, compartirArchivo } from './lib/exportar';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { generarExcelStock, compartirExcel, compartirArchivo } from './lib/exportar';
 import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, Tema, Escala } from './lib/ajustes';
+import { obtenerEstadoApp, permisosDe, type EstadoApp, type PermisosUsuario } from './lib/retiros';
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
+import Retiros from './pantallas/Retiros';
 import { PanelOpciones } from './comp/PanelOpciones';
 import { PantallaBloqueo } from './comp/PantallaBloqueo';
 import { estaDesbloqueado } from './lib/seguridad';
 import { IconoExcel, IconoWhatsapp } from './comp/Iconos';
 
+type Pantalla = 'carga' | 'ver' | 'retiros';
+
+const SIN_TILDES = (t: string) =>
+  (t ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
 export default function App() {
   // Los ajustes se leen una sola vez, al arrancar (así no se pisan con el valor inicial)
   const [ajustesIniciales] = useState(() => cargarAjustes());
 
-  const [pantalla, setPantalla] = useState<'carga' | 'ver'>('carga');
+  const [pantalla, setPantalla] = useState<Pantalla>('carga');
   const [abrirOpciones, setAbrirOpciones] = useState(false);
   const [tema, setTema] = useState<Tema>(ajustesIniciales.tema);
   const [escala, setEscala] = useState<Escala>(ajustesIniciales.escala);
@@ -22,6 +33,53 @@ export default function App() {
   const [usuarioActual, setUsuarioActual] = useState(ajustesIniciales.usuario);
   const [modoPendiente, setModoPendiente] = useState<'exportar' | 'compartir' | null>(null);
   const [bloqueado, setBloqueado] = useState(!estaDesbloqueado());
+
+  // ---------- Estado de la app (cierre, modo) y permisos del usuario ----------
+  const [estadoApp, setEstadoApp] = useState<EstadoApp | null>(null);
+  const [permisos, setPermisos] = useState<PermisosUsuario | null>(null);
+  const [cargandoEstado, setCargandoEstado] = useState(true);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const esRaul = SIN_TILDES(usuarioActual) === 'raul';
+
+  const revisarEstado = useCallback(async () => {
+    try {
+      const [est, perm] = await Promise.all([obtenerEstadoApp(), permisosDe(usuarioActual)]);
+      setEstadoApp(est);
+      setPermisos(perm);
+      if (est.aviso === 'FALTA_CERRAR_CONTEO' && est.modo === 'RETIROS') {
+        setAviso('Falta cerrar el conteo. Hacelo desde Opciones antes de seguir.');
+      } else if (est.aviso) {
+        setAviso(est.aviso);
+      }
+      return { est, perm };
+    } catch {
+      // si falla la revisión, la app sigue con lo que tenía
+      return null;
+    } finally {
+      setCargandoEstado(false);
+    }
+  }, [usuarioActual]);
+
+  useEffect(() => {
+    void revisarEstado();
+  }, [revisarEstado]);
+
+  // Pantalla inicial según el modo y los permisos (se fija una sola vez al abrir)
+  const [pantallaFijada, setPantallaFijada] = useState(false);
+  useEffect(() => {
+    if (pantallaFijada || !estadoApp || !permisos) return;
+    if (!permisos.entra) return;
+    if (estadoApp.modo === 'RETIROS' && permisos.retira) {
+      setPantalla('retiros');
+    } else if (estadoApp.conteo_cerrado) {
+      // Entre el cierre y el 07/12 la app abre en VER
+      setPantalla('ver');
+    } else {
+      setPantalla(permisos.carga_conteo ? 'carga' : 'ver');
+    }
+    setPantallaFijada(true);
+  }, [estadoApp, permisos, pantallaFijada]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);
@@ -44,10 +102,6 @@ export default function App() {
   const nombreExcel = () =>
     `Conteo_stock_${new Date().toISOString().slice(0, 10)}_${new Date().toISOString().slice(11, 13)}${new Date().toISOString().slice(14, 16)}.xlsx`;
 
-  // Comparación sin tildes ni distinción de mayúsculas (Raúl / Raul)
-  const esRaul = (nombre: string) =>
-    nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'raul';
-
   /** Genera el Excel con los registros elegidos y hace lo que pidió el usuario. */
   const ejecutarAccion = async (accion: 'exportar' | 'compartir', todosLosUsuarios: boolean) => {
     setExportando(true);
@@ -58,7 +112,8 @@ export default function App() {
       // Por defecto, solo lo que cargó el usuario actual
       const registros = todosLosUsuarios ? todos : todos.filter((r) => r.usuario === usuarioActual);
       setExportProgreso(`Preparando Excel con ${registros.length} registros…`);
-      const blob = await generarExcelConFotos(registros);
+      // El Excel completo: Stock al día + MOVIMIENTOS + Conteo con fotos
+      const blob = await generarExcelStock(registros);
       const nombre = nombreExcel();
       setExportando(false);
       setExportProgreso('');
@@ -79,24 +134,141 @@ export default function App() {
 
   /** Solo Raúl elige si quiere sus registros o los de todos. */
   const pedirModo = (accion: 'exportar' | 'compartir') => {
-    if (esRaul(usuarioActual)) setModoPendiente(accion);
+    if (esRaul) setModoPendiente(accion);
     else void ejecutarAccion(accion, false);
   };
+
+  const cambiarUsuario = (u?: string) => {
+    if (u) {
+      setUsuarioActual(u);
+      guardarUsuario(u);
+      // Recalcula los permisos del usuario nuevo
+      void revisarEstado();
+    }
+  };
+
+  // ---------- Pantallas disponibles (barra de abajo en modo RETIROS) ----------
+  const pestanas = useMemo(() => {
+    if (!estadoApp || !permisos) return [];
+    if (estadoApp.modo !== 'RETIROS') return [];
+    const lista: Array<{ id: Pantalla; texto: string }> = [];
+    if (permisos.retira) lista.push({ id: 'retiros', texto: esRaul ? 'RETIROS-INGRESOS' : 'RETIROS' });
+    lista.push({ id: 'ver', texto: 'VER' });
+    if (permisos.carga_conteo) lista.push({ id: 'carga', texto: esRaul ? 'HACER STOCK' : 'CARGA' });
+    return lista;
+  }, [estadoApp, permisos, esRaul]);
+
+  // ---------- Pantallas bloqueadas ----------
+  if (cargandoEstado && !estadoApp) {
+    return (
+      <div className="min-h-100dvh flex items-center justify-center" style={{ background: 'var(--fondo)' }}>
+        <p className="texto-sec" style={{ fontWeight: 700 }}>
+          Abriendo…
+        </p>
+      </div>
+    );
+  }
+
+  const sinPermiso = permisos && !permisos.entra;
+  const appBloqueada = estadoApp?.app_bloqueada && !esRaul;
+
+  if (appBloqueada) {
+    return (
+      <div className="min-h-100dvh flex flex-col items-center justify-center gap-3 p-6" style={{ background: 'var(--fondo)' }}>
+        <div style={{ fontWeight: 800, fontSize: '1.2rem', color: 'var(--texto)', textAlign: 'center' }}>La app está bloqueada</div>
+        <p className="text-sm texto-sec text-center" style={{ fontWeight: 600 }}>
+          Solo Raúl puede entrar. Si necesitás usarla, avisale.
+        </p>
+      </div>
+    );
+  }
+
+  if (sinPermiso) {
+    return (
+      <div className="min-h-100dvh flex flex-col items-center justify-center gap-3 p-6" style={{ background: 'var(--fondo)' }}>
+        <div style={{ fontWeight: 800, fontSize: '1.2rem', color: 'var(--rojo)', textAlign: 'center' }}>No tenés permiso para entrar</div>
+        <p className="text-sm texto-sec text-center" style={{ fontWeight: 600 }}>
+          Hablelo con Raúl para que te habilite el acceso.
+        </p>
+      </div>
+    );
+  }
+
+  const soloLectura = !!estadoApp?.conteo_cerrado || (permisos ? !permisos.edita : false);
+  const modoRetiros = estadoApp?.modo === 'RETIROS';
 
   return (
     <div className="app min-h-100dvh">
       {pantalla === 'carga' ? (
         <Carga
           onAbrirOpciones={(u) => {
-            if (u) {
-              setUsuarioActual(u);
-              guardarUsuario(u);
-            }
+            cambiarUsuario(u);
+            setAbrirOpciones(true);
+          }}
+          onUsuarioCambio={(u) => cambiarUsuario(u)}
+          trabado={!!estadoApp?.conteo_cerrado}
+          ocultarBarraInferior={modoRetiros && pestanas.length > 0}
+          soloLectura={soloLectura}
+        />
+      ) : pantalla === 'retiros' && permisos?.retira ? (
+        <Retiros
+          usuario={usuarioActual}
+          esAdmin={esRaul}
+          onVolver={() => setPantalla('ver')}
+          onAbrirOpciones={(u) => {
+            cambiarUsuario(u);
             setAbrirOpciones(true);
           }}
         />
       ) : (
-        <Ver onVolver={() => setPantalla('carga')} onAbrirOpciones={() => setAbrirOpciones(true)} />
+        <Ver
+          onVolver={() => setPantalla(modoRetiros && permisos?.retira ? 'retiros' : 'carga')}
+          onAbrirOpciones={() => setAbrirOpciones(true)}
+          soloLectura={soloLectura}
+        />
+      )}
+
+      {/* ─── Barra de pantallas (solo en modo RETIROS) ─── */}
+      {modoRetiros && pestanas.length > 1 && (
+        <div className="barra-bottom" style={{ justifyContent: 'center' }}>
+          {pestanas.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPantalla(p.id)}
+              className="btn-c"
+              style={{
+                flex: 1,
+                maxWidth: '10rem',
+                height: '3rem',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                background: pantalla === p.id ? 'var(--rojo)' : 'var(--tarjeta-suave)',
+                color: pantalla === p.id ? '#FFFFFF' : 'var(--texto)',
+                borderColor: pantalla === p.id ? 'var(--rojo)' : 'var(--borde)',
+              }}
+            >
+              {p.texto}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ─── Aviso del estado de la app ─── */}
+      {aviso && (
+        <div className="modal-fondo">
+          <div className="velo" onClick={() => setAviso(null)} />
+          <div className="modal-caja" style={{ maxWidth: '24rem' }}>
+            <div className="modal-cuerpo">
+              <div className="flex flex-col gap-3 items-center text-center">
+                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--rojo)' }}>{aviso}</div>
+                <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={() => setAviso(null)}>
+                  ENTENDIDO
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {abrirOpciones && (
@@ -110,6 +282,9 @@ export default function App() {
           onExportar={() => pedirModo('exportar')}
           onCompartir={() => pedirModo('compartir')}
           usuarioActual={usuarioActual}
+          esAdmin={esRaul}
+          estadoApp={estadoApp}
+          onCambioEstado={() => void revisarEstado()}
         />
       )}
 

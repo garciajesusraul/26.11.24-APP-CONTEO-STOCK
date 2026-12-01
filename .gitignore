@@ -10,6 +10,9 @@ dist-ssr/
 .env.local
 .env.*.local
 
+# copias de seguridad de la base (quedan en la máquina, no en el repo)
+backup/
+
 # basura del sistema y del editor
 .DS_Store
 Thumbs.db

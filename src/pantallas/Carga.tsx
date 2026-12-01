@@ -11,7 +11,7 @@ import {
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
 import { claveCodigo } from '../lib/texto';
-import { guardarUsuario } from '../lib/ajustes';
+import { guardarUsuario, cargarAjustes } from '../lib/ajustes';
 import { raulEstaAutorizado, autorizarRaul, claveCorrecta, CLAVE_RAUL_POR_DEFECTO } from '../lib/seguridad';
 import { Selector } from '../comp/Selector';
 import { TecladoAlfa } from '../comp/TecladoAlfa';
@@ -46,9 +46,26 @@ const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqu
 // Ancho de la app en rem: al cambia el tamaño de la app (%), el ancho se achica o crece con todo lo demas
 const ANCHO_PANTALLA = '28.125rem';
 
-export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?: string) => void }) {
+export default function Carga({
+  onAbrirOpciones,
+  onUsuarioCambio: avisarUsuario,
+  trabado = false,
+  ocultarBarraInferior = false,
+  soloLectura = false,
+}: {
+  onAbrirOpciones?: (usuario?: string) => void;
+  /** Avisa a la app cuando cambia el usuario (para recalcular permisos). */
+  onUsuarioCambio?: (usuario: string) => void;
+  /** El conteo está cerrado: no se puede cargar ni editar. */
+  trabado?: boolean;
+  /** En modo RETIROS la barra de abajo la pone la app (para no pisarla). */
+  ocultarBarraInferior?: boolean;
+  /** El usuario no tiene permiso de edición: solo mira. */
+  soloLectura?: boolean;
+}) {
   // ---------- Ajustes ----------
-  const [usuario, setUsuario] = useState('Marco');
+  // Arranca con el usuario que quedó guardado la última vez (no con el primero de la lista)
+  const [usuario, setUsuario] = useState(() => cargarAjustes().usuario);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [abrirAgregarUsuario, setAbrirAgregarUsuario] = useState(false);
   const [nuevoUsuario, setNuevoUsuario] = useState('');
@@ -104,7 +121,13 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?
     (async () => {
       const us = await listarUsuarios();
       setUsuarios(us);
-      if (us.length > 0) setUsuario(us[0].nombre);
+      // Solo se elige el primero si NO hay un usuario guardado de antes
+      const guardado = cargarAjustes().usuario;
+      const existe = us.some((u) => u.nombre === guardado);
+      if (!existe && us.length > 0) {
+        setUsuario(us[0].nombre);
+        guardarUsuario(us[0].nombre);
+      }
     })();
   }, []);
 
@@ -175,14 +198,18 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?
     }
   };
 
-  const onUsuarioCambio = useCallback((v: string) => {
-    if (v === '+ Agregar usuario') {
-      setAbrirAgregarUsuario(true);
-      return;
-    }
-    setUsuario(v);
-    guardarUsuario(v);
-  }, []);
+  const onUsuarioCambio = useCallback(
+    (v: string) => {
+      if (v === '+ Agregar usuario') {
+        setAbrirAgregarUsuario(true);
+        return;
+      }
+      setUsuario(v);
+      guardarUsuario(v);
+      avisarUsuario?.(v);
+    },
+    [avisarUsuario]
+  );
 
   const agregarUsuarioHandler = async () => {
     if (!nuevoUsuario.trim()) return;
@@ -191,6 +218,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?
       setUsuarios((prev) => [...prev, u]);
       setUsuario(u.nombre);
       guardarUsuario(u.nombre);
+      avisarUsuario?.(u.nombre);
       setAbrirAgregarUsuario(false);
       setNuevoUsuario('');
     } catch (e: any) {
@@ -472,6 +500,19 @@ useEffect(() => {
       </header>
 
       <main className="mx-auto px-3 py-3" style={{ maxWidth: ANCHO_PANTALLA }}>
+        {/* ─── Conteo cerrado: no se puede cargar ─── */}
+        {trabado && (
+          <div
+            className="tarjeta-c p-4 mb-3 flex flex-col gap-2 items-center text-center"
+            style={{ border: '1px solid var(--rojo)' }}
+          >
+            <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--rojo)' }}>EL CONTEO ESTÁ CERRADO</div>
+            <p className="text-sm texto-medio" style={{ fontWeight: 600 }}>
+              No se puede cargar ni editar. Si hay que corregir algo, Raúl tiene que reabrir el conteo desde Opciones.
+            </p>
+          </div>
+        )}
+
         {/* ─── Tarjeta 1: ubicación + foto ─── */}
         <div className="tarjeta-c p-3 mb-3">
           <div className="flex gap-3">
@@ -817,7 +858,8 @@ useEffect(() => {
         </div>
       </main>
 
-      {/* ─── Barra inferior ─── */}
+      {/* ─── Barra inferior (en modo RETIROS la maneja la app) ─── */}
+      {!ocultarBarraInferior && (
       <div className="barra-bottom">
         <div
           style={{
@@ -894,6 +936,7 @@ useEffect(() => {
           )}
         </div>
       </div>
+      )}
 
       {/* ─── Teclados y grilla ─── */}
       {tecladoAlfaAbierto && (

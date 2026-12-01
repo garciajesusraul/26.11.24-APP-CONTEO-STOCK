@@ -7,7 +7,16 @@ import { EditorRegistro } from '../comp/EditorRegistro';
 import { IconoEngranaje, IconoLupa, IconoImagen } from '../comp/Iconos';
 import type { Registro } from '../lib/tipos';
 
-export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => void; onAbrirOpciones?: () => void }) {
+export default function Ver({
+  onVolver,
+  onAbrirOpciones,
+  soloLectura = false,
+}: {
+  onVolver: () => void;
+  onAbrirOpciones?: () => void;
+  /** Sin permiso de edición (o conteo cerrado): solo se mira. */
+  soloLectura?: boolean;
+}) {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -93,6 +102,7 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
   const esCompu = typeof window !== 'undefined' && window.innerWidth >= 900;
 
   const abrirEdicion = (id: string) => {
+    if (soloLectura) return;
     setEditorRegistroId(id);
     setAbrirEditor(id);
   };
@@ -320,14 +330,19 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
                         )}
                       </td>
                       <td>
-                        {botonTexto('Editar', false, (e) => {
-                          e.stopPropagation();
-                          abrirEdicion(r.id);
-                        })}
-                        {botonTexto('Eliminar', true, (e) => {
-                          e.stopPropagation();
-                          eliminarRegistro(r);
-                        })}
+                        {!soloLectura && (
+                          <>
+                            {botonTexto('Editar', false, (e) => {
+                              e.stopPropagation();
+                              abrirEdicion(r.id);
+                            })}
+                            {botonTexto('Eliminar', true, (e) => {
+                              e.stopPropagation();
+                              eliminarRegistro(r);
+                            })}
+                          </>
+                        )}
+                        {soloLectura && <span className="text-xs texto-sec">solo lectura</span>}
                       </td>
                     </tr>
                   );
@@ -420,14 +435,19 @@ export default function Ver({ onVolver, onAbrirOpciones }: { onVolver: () => voi
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
-                      {botonTexto('Editar', false, (e) => {
-                        e.stopPropagation();
-                        abrirEdicion(r.id);
-                      })}
-                      {botonTexto('Eliminar', true, (e) => {
-                        e.stopPropagation();
-                        eliminarRegistro(r);
-                      })}
+                      {!soloLectura && (
+                        <>
+                          {botonTexto('Editar', false, (e) => {
+                            e.stopPropagation();
+                            abrirEdicion(r.id);
+                          })}
+                          {botonTexto('Eliminar', true, (e) => {
+                            e.stopPropagation();
+                            eliminarRegistro(r);
+                          })}
+                        </>
+                      )}
+                      {soloLectura && <span className="text-xs texto-sec">solo lectura</span>}
                     </div>
                   </div>
                 </div>

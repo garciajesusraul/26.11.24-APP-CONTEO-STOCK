@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
 import { leerClaveInicio, guardarClaveInicio, claveCorrecta } from '../lib/seguridad';
+import type { EstadoApp } from '../lib/retiros';
 import { Selector } from './Selector';
+import { PanelAdmin } from './PanelAdmin';
 import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado, IconoOjo } from './Iconos';
 
 export interface PanelOpcionesProps {
@@ -14,6 +16,9 @@ export interface PanelOpcionesProps {
   onExportar: () => void;
   onCompartir: () => void;
   usuarioActual: string;
+  esAdmin?: boolean;
+  estadoApp?: EstadoApp | null;
+  onCambioEstado?: () => void;
 }
 
 export function PanelOpciones({
@@ -26,6 +31,9 @@ export function PanelOpciones({
   onExportar,
   onCompartir,
   usuarioActual,
+  esAdmin = false,
+  estadoApp = null,
+  onCambioEstado,
 }: PanelOpcionesProps) {
   const [claveActual, setClaveActual] = useState('');
   const [claveNueva, setClaveNueva] = useState('');
@@ -203,6 +211,9 @@ export function PanelOpciones({
               </div>
             </div>
           )}
+
+          {/* ═══ Todo lo de Raúl: cierre, permisos, favoritos ═══ */}
+          {esAdmin && <PanelAdmin estadoApp={estadoApp} onCambioEstado={onCambioEstado ?? (() => {})} />}
 
           <button type="button" className="btn-c w-full" style={{ height: '3.2rem' }} onClick={onCerrar}>
             VOLVER

@@ -118,6 +118,29 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+01/12/2026 · RAUL26 — **RETIROS-INGRESOS: pantalla nueva, cierre de conteo, permisos y Excel con 3 hojas.** Todo armado y probado en local (verificado en el navegador). El plan completo quedó en `C:\Users\Usuario\.opencode\plan\26.11-CONTEO-PLAN-RETIROS-INGRESOS.md`.
+
+Lo que se armó:
+- **Base (Supabase):** tablas nuevas `movimientos` (SALIDA / DEVOLUCION / INGRESO), `favoritos` (22 códigos semilla de FILTROS Y OTROS), `personas_retira` (10 nombres), `opciones` (estado del cierre, modo y bloqueo). Columnas nuevas en `usuarios` (entra, carga_conteo, edita, retira, es_admin) y en `registros` (origen). Funciones: `fn_stock_codigo`, `fn_resumen_stock`, `fn_movimiento_guardar`, `fn_movimiento_anular`, `fn_movimiento_masivo`, `fn_app_estado`, `fn_cierre_manual`, `fn_cierre_reabrir`, `fn_cierre_auto_config`, `fn_app_bloquear`, `fn_permisos_usuario`.
+- **Pantalla RETIROS-INGRESOS** (`src/pantallas/Retiros.tsx`): pestaña RETIRO (SALE / VUELVE, artículo con cartel "HAY X", cantidad, descripción automática de SpArticulos con botón clonar, descripción manual, quién retira, GUARDAR RETIRO con cartel de confirmación y aviso si queda negativo) y pestaña INGRESO (solo Raúl: pegar la lista de compras con vista previa "CÓDIGO / DESCRIPCIÓN / CANTIDAD / HAY AHORA / QUEDA", tildes para excluir, CONFIRMAR todo-o-nada; y buscador de a uno por código o nombre como Google).
+- **Ventana FILTROS Y OTROS** (`src/comp/VentanaFiltros.tsx`): 5 categorías, se ve con guion pero se busca sin guion, muestra "hay X" al lado. Al tocar un código solo completa el formulario, no guarda.
+- **Opciones de Raúl** (`src/comp/PanelAdmin.tsx`): CERRAR CONTEO DE STOCK (sin contraseña, con cartel de confirmación), REABRIR CONTEO (con 1123 y aviso de no contar dos veces), cierre automático (activo/apagable y fecha cambiável, por defecto 05/12 22:00), BLOQUEAR APP, tabla de permisos (usuarios en columnas, permisos en filas, con tildes; la columna ENTRA de Raúl no se puede apagar), editor de FILTROS Y OTROS (con aviso "OK · hay X" o "NO ESTÁ EN EL CONTEO") y lista de quién retira.
+- **Excel:** 3 hojas — "Stock al día" (con renglón CONTROL arriba: unidades totales, en negativo, ingresos sin catálogo, movimientos y anulados), "MOVIMIENTOS" (anulados tachados) y "Conteo" (la de siempre, con las fotos adentro).
+- **App** (`src/App.tsx`): revisa el estado al abrir (`fn_app_estado`, hora del servidor), calcula los permisos del usuario, y en modo RETIROS muestra una barra de abajo con las pantallas disponibles (RETIROS-INGRESOS / VER / HACER STOCK). Raúl: RETIROS → VER → CARGA. Nicolás: RETIROS → VER (solo lectura). Marco, Martín y Claudia: no entran desde el 07/12.
+- **Arreglo importante:** la pantalla CARGA arrancaba con el primer usuario de la lista y pisaba el usuario guardado. Ahora arranca con el que quedó guardado y avisa a la app cuando cambia (para recalcular permisos).
+
+Verificado en local (navegador): cartel "HAY 1" al escribir el código; retiro guardado con cartel "saca 2 · quedan -1" y aviso de negativo; ANULAR deja el movimiento tachado y corrige el stock; FILTROS Y OTROS muestra "hay 41" y completa el formulario sin guardar; carga masiva de 3 renglones con vista previa y confirmación; buscador por "bujia" (sin tilde) encontrando "JUNTA TUBO BUJIA"; como Nicolás solo se ve la pestaña RETIRO, la barra dice RETIROS / VER y no puede anular movimientos de Raúl; VER en solo lectura sin botones de editar; el Excel descargado tiene las 3 hojas, el renglón CONTROL y 3 imágenes.
+
+**PENDIENTE que el usuario corra en Supabase (SQL Editor):**
+1. `07-retiros-schema.sql` — ya corrido el 01/12 (tablas, columnas, funciones y semillas).
+2. `08-mejoras-schema.sql` — **FALTA CORRER**: la carga masiva guarda cuánto queda después, y la hoja "Stock al día" muestra la descripción de los ingresos.
+3. **FALTA CORRER** la corrección de la hora del cierre automático: quedó en las 16:00 de Argentina en vez de las 22:00.
+   ```sql
+   update public.opciones set cierre_auto_fecha = '2026-12-06 01:00:00+00'::timestamptz where id = 1;
+   ```
+
+**Estado de la base ahora:** modo CONTEO, conteo ABIERTO, movimientos borrados después de la prueba (stock real: 90915YZZD2 = 1). Backup de los registros previo a los cambios en `backup/backup-registros.json` y `.csv`.
+
 30/11/2026 · RAUL26 — Se agregó el cuadro de Descripción alternativa (fuente SpArticulos.xlsx) con botones clonar, se reordenaron los cuadros y DESCRIPCION pasó a ser obligatoria. El usuario ya creó la tabla `nombres_sp` en Supabase (SQL Editor, `filas = 0`) y se corrió `python importar-nombres-sp.py`: **11.334 nombres cargados** (de 15.005 filas; 3.671 se descartaron porque al normalizar el código se repetían). Verificado en el navegador: para `90915YZZD2` salen "FILTRO ACEITE" y "KIT FILTRO Y ACEITE 5W30 X 8LTS HILUX-SW4 2016-2025 ORIGINAL", y ambos botones clonar copian el texto a DESCRIPCION.
 
 30/11/2026 · RAUL26 — Cierre del día. Verificado en local a 390 px de celular y en la nube (`app-conteo-stock.garciajesusraul.workers.dev`). Último cambio: pantalla de exportar a Excel con el estilo nuevo y revisión final de clases CSS. La base quedó SIN registros (se borró el de prueba); al cargar uno nuevo desde CARGA, el circuito completo (foto → guardar → VER → editar/eliminar) quedó probado y funcionando. Hecho hoy: tamaño de la app con desplegable de 50% a 150% (arranca en 80%; todas las medidas pasaron a rem para que todo se escale junto); cuadro de la foto a la mitad del ancho de la tarjeta y del alto de la columna izquierda; el cuadro del código acepta el teclado del celular (abc123 sigue con el teclado propio); arreglado el bucle que dejaba "Cargando…" en VER cuando no hay registros. OJO: el usuario borró su registro de prueba, la base quedó SIN registros. Pendiente: que cargue registros nuevos desde el celu.

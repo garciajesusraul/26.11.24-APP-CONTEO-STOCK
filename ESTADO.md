@@ -28,6 +28,7 @@ Dos pantallas:
   - Usuario arriba (ancho completo)
   - App de **450 px de ancho** (medido del screenshot del usuario), cuadro de **FOTO arriba a la derecha de 200 x 235 px**, columna izquierda más angosta (como el screenshot)
   - La foto se saca con el botón **+** rojo que está dentro del cuadro (abre la cámara directo). **NO hay más botón "SACAR FOTO"**. Tocar la foto ya cargada abre el visor.
+  - Si se sacaron varias fotos, el cuadro tiene flechas **◀ ▶** abajo para recorrerlas (con contador "1 / 3" arriba). El **+** pasó a la esquina superior derecha. Verificado con 3 fotos: 1/3 → 2/3 → 3/3 → vuelve al 1.
   - Título de la barra: **TOYOTA STOCK**, con el logo de Toyota (`public/logo-toyota.png`, 120x86, 19 KB: es el emblema plateado que el usuario adjuntó, recortado al dibujo). También está en el título de la pestaña (`index.html`).
   - Fila con flechas ▲ ▼ (en Escobillas **no se muestra Fila**, y Columna dice "No aplica")
   - Posición I / C / D
@@ -80,7 +81,7 @@ Dos pantallas:
 - La app quedó de 450 px de ancho y el cuadro de foto de 200 x 235 (medido del screenshot del usuario).
 - Corregidos y verificados 5 bichos: foto que no se anotaba en la base, ruta de foto que no se pedía en la consulta, EDITAR que no abría (consulta mal armada), registros sin descripción que no aparecían, y el flujo de la cámara (`multiple`).
 - VER rehecha: fichas compactas de 128 px con la foto chica flotando, botones Editar y Eliminar que funcionan.
-- Aviso de duplicado y editor rehechos con el estilo nuevo.
+- Aviso de duplicado y editor rehechos con el estilo nuevo. En el editor, las miniaturas de fotos son del doble de grande (9 rem) y al tocar una se abre una ventana flotante con la foto ampliada y una **X roja**arriba a la derecha para cerrar. Tocando la ✕ de borrar no se abre la ventana (se detiene el clic).
 - Las 3 fotos viejas que estaban sin anotar se recuperaron en la base.
 
 ## Pendiente para el lunes (anotado el 27/11/2026)

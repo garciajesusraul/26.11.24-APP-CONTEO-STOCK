@@ -17,6 +17,7 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   const [cargando, setCargando] = useState(true);
   const [fotosPendientes, setFotosPendientes] = useState<{ file: File; url: string }[]>([]);
   const [fotosParaBorrar, setFotosParaBorrar] = useState<string[]>([]);
+  const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -138,6 +139,7 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   });
 
   return (
+    <>
     <Modal abierto titulo="Editar registro" onCerrar={onCerrar} ancho="28rem">
       {cargando ? (
         <div className="text-center py-8 texto-sec">Cargando…</div>
@@ -315,18 +317,21 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
             <div className="flex flex-wrap gap-2 mb-2">
               {(registro.fotos ?? []).map((f, idx) => {
                 const borrada = fotosParaBorrar.includes(f.storage_path);
+                const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`;
                 return (
                   <div
                     key={`f-${idx}`}
-                    className="relative rounded-xl overflow-hidden bg-suave"
-                    style={{ width: '4.5rem', height: '4.5rem', opacity: borrada ? 0.35 : 1 }}
+                    className="relative rounded-xl overflow-hidden bg-suave cursor-pointer"
+                    style={{ width: '9rem', height: '9rem', opacity: borrada ? 0.35 : 1 }}
+                    onClick={() => !borrada && setFotoAmpliada(url)}
                   >
-                    <img src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${f.storage_path}`} alt="" className="w-full h-full object-cover" />
+                    <img src={url} alt="" className="w-full h-full object-cover" />
                     <button
                       type="button"
-                      onClick={() =>
-                        setFotosParaBorrar((prev) => (borrada ? prev.filter((p) => p !== f.storage_path) : [...prev, f.storage_path]))
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFotosParaBorrar((prev) => (borrada ? prev.filter((p) => p !== f.storage_path) : [...prev, f.storage_path]));
+                      }}
                       className="btn-c btn-rojo absolute"
                       style={{ top: 4, right: 4, width: '1.7rem', height: '1.7rem', borderRadius: 9999, padding: 0, fontSize: '0.75rem' }}
                     >
@@ -337,11 +342,19 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
               })}
 
               {fotosPendientes.map((a, idx) => (
-                <div key={`p-${idx}`} className="relative rounded-xl overflow-hidden bg-suave" style={{ width: '4.5rem', height: '4.5rem' }}>
+                <div
+                  key={`p-${idx}`}
+                  className="relative rounded-xl overflow-hidden bg-suave cursor-pointer"
+                  style={{ width: '9rem', height: '9rem' }}
+                  onClick={() => setFotoAmpliada(a.url)}
+                >
                   <img src={a.url} alt="" className="w-full h-full object-cover" />
                   <button
                     type="button"
-                    onClick={() => quitarFotoPendiente(idx)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      quitarFotoPendiente(idx);
+                    }}
                     className="btn-c btn-rojo absolute"
                     style={{ top: 4, right: 4, width: '1.7rem', height: '1.7rem', borderRadius: 9999, padding: 0, fontSize: '0.75rem' }}
                   >
@@ -391,5 +404,29 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
         </div>
       )}
     </Modal>
+
+    {/* Foto ampliada, con una X roja para cerrar */}
+    {fotoAmpliada && (
+      <Modal abierto onCerrar={() => setFotoAmpliada(null)} ancho="36rem">
+        <div className="relative">
+          <img
+            src={fotoAmpliada}
+            alt=""
+            className="w-full rounded-xl"
+            style={{ maxHeight: '70dvh', objectFit: 'contain', background: 'var(--tarjeta-suave)' }}
+          />
+          <button
+            type="button"
+            onClick={() => setFotoAmpliada(null)}
+            title="Cerrar"
+            className="btn-c btn-rojo absolute"
+            style={{ top: 8, right: 8, width: '2.4rem', height: '2.4rem', borderRadius: 9999, padding: 0, fontSize: '0.9rem' }}
+          >
+            ✕
+          </button>
+        </div>
+      </Modal>
+    )}
+    </>
   );
 }

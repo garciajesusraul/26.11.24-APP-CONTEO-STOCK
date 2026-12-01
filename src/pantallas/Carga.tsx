@@ -409,7 +409,18 @@ useEffect(() => {
   };
 
   const nFotos = todasLasFotos().length;
-  const foto1 = todasLasFotos()[0];
+  const indiceFoto = nFotos > 0 ? Math.min(Math.max(visorIndice, 0), nFotos - 1) : 0;
+  const fotoActual = todasLasFotos()[indiceFoto] ?? null;
+
+  // Recorrer las fotos del artículo sin abrir el visor
+  const moverFoto = (delta: number) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (nFotos <= 1) return;
+    setVisorIndice((i) => {
+      const base = i >= 0 && i < nFotos ? i : 0;
+      return (base + delta + nFotos) % nFotos;
+    });
+  };
 
   return (
     <div
@@ -524,24 +535,43 @@ useEffect(() => {
               <div
                 className="foto-caja w-full"
                 style={{ height: '100%', position: 'relative', overflow: 'hidden' }}
-                onClick={() => (nFotos > 0 ? abrirVisor(visorIndice) : sacarFoto())}
+                onClick={() => (nFotos > 0 ? abrirVisor(indiceFoto) : sacarFoto())}
               >
-                {foto1 ? (
+                {fotoActual ? (
                   <>
-                    {foto1.id.startsWith('subida-') ? (
+                    {fotoActual.id.startsWith('subida-') ? (
                       <img
-                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${foto1.storage_path}`}
+                        src={`${SUPABASE_URL}/storage/v1/object/public/fotos/${fotoActual.storage_path}`}
                         alt=""
                         className="w-full h-full object-cover rounded-2xl"
                       />
                     ) : (
-                      <img src={foto1.storage_path} alt="" className="w-full h-full object-cover rounded-2xl" />
+                      <img src={fotoActual.storage_path} alt="" className="w-full h-full object-cover rounded-2xl" />
                     )}
+
+                    {nFotos > 1 && (
+                      <span
+                        className="absolute"
+                        style={{
+                          top: '0.5rem',
+                          left: '0.5rem',
+                          background: 'rgba(10,11,13,0.6)',
+                          color: '#fff',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: 9999,
+                        }}
+                      >
+                        {indiceFoto + 1} / {nFotos}
+                      </span>
+                    )}
+
                     <button
                       type="button"
                       className="foto-mas"
                       title="Sacar otra foto"
-                      style={{ position: 'absolute', right: '0.6rem', bottom: '0.6rem' }}
+                      style={{ position: 'absolute', right: '0.6rem', top: '0.6rem' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         sacarFoto();
@@ -549,6 +579,51 @@ useEffect(() => {
                     >
                       <span style={{ fontSize: '1.4rem', fontWeight: 800, lineHeight: 1 }}>+</span>
                     </button>
+
+                    {nFotos > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          title="Foto anterior"
+                          onClick={moverFoto(-1)}
+                          className="btn-c"
+                          style={{
+                            position: 'absolute',
+                            bottom: '0.5rem',
+                            left: '0.5rem',
+                            width: '2.2rem',
+                            height: '2.2rem',
+                            borderRadius: 9999,
+                            background: 'rgba(10,11,13,0.65)',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            fontSize: '0.95rem',
+                          }}
+                        >
+                          ◀
+                        </button>
+                        <button
+                          type="button"
+                          title="Foto siguiente"
+                          onClick={moverFoto(1)}
+                          className="btn-c"
+                          style={{
+                            position: 'absolute',
+                            bottom: '0.5rem',
+                            right: '0.5rem',
+                            width: '2.2rem',
+                            height: '2.2rem',
+                            borderRadius: 9999,
+                            background: 'rgba(10,11,13,0.65)',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            fontSize: '0.95rem',
+                          }}
+                        >
+                          ▶
+                        </button>
+                      </>
+                    )}
                   </>
                 ) : (
                   <>

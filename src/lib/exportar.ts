@@ -21,11 +21,22 @@ export interface FilaExcel {
   ubicacion: string;
   sustitucion: string;
   cant_fotos: number;
-  archivos: string;
   _fotosPaths: string[];
 }
 
+/** Cantidad de columnas de foto: la mayor cantidad de fotos de un artículo (mínimo 6). */
+function columnasDeFotos(registros: Registro[]): number {
+  let max = 6;
+  for (const r of registros) {
+    const n = (r.fotos ?? []).length;
+    if (n > max) max = n;
+  }
+  return max;
+}
+
 export async function generarExcelConFotos(registros: Registro[]): Promise<Blob> {
+  const numFotos = columnasDeFotos(registros);
+
   const filas: FilaExcel[] = registros.map((r) => {
     const sumas = r.sumas ?? [];
     const totalSumado = sumas.reduce((acc, s) => acc + (s.cantidad || 0), 0);
@@ -51,7 +62,6 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
       ubicacion: ubicacionTexto(r),
       sustitucion: r.tiene_sustitucion ? 'SI' : 'NO',
       cant_fotos: (r.fotos ?? []).length,
-      archivos: ((r.fotos ?? []) as Array<{ storage_path: string }>).map((f) => f.storage_path).join('; '),
       _fotosPaths: ((r.fotos ?? []) as Array<{ storage_path: string }>).map((f) => f.storage_path),
     };
   });
@@ -62,26 +72,32 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
   wb.created = new Date();
   wb.modified = new Date();
 
-  // ---- Hoja 1: Conteo ----
+  // ---- Única hoja: Conteo (las fotos van adentro, como imágenes) ----
   const ws1 = wb.addWorksheet('Conteo');
   ws1.properties.defaultColWidth = 14;
   ws1.views = [{ freezePanes: 'A2' }];
 
-  const headers1 = [
+  const headersBase = [
     'FECHA', 'HORA', 'USUARIO', 'CODIGO', 'DESCRIPCION AUTOMATICA', 'DESCRIPCION MANUAL',
     'CANTIDAD', 'CANTIDAD INICIAL', 'SUMADO', 'DETALLE DE SUMAS', 'SECTOR', 'COLUMNA',
-    'FILA', 'CASILLERO', 'POSICION', 'UBICACION', 'SUSTITUCION', 'FOTO 1', 'CANT. FOTOS', 'ARCHIVOS',
+    'FILA', 'CASILLERO', 'POSICION', 'UBICACION', 'SUSTITUCION',
   ];
+  const headersFotos = Array.from({ length: numFotos }, (_, i) => `FOTO ${i + 1}`);
+  const headers1 = [...headersBase, 'CANT. FOTOS', ...headersFotos];
+
   ws1.addRow(headers1);
   ws1.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   ws1.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1565C0' } };
   ws1.getRow(1).alignment = { horizontal: 'center', vertical: 'center' };
   ws1.getRow(1).height = 24;
 
-  const anchos1 = [12, 10, 14, 16, 22, 22, 10, 12, 8, 30, 14, 9, 8, 11, 10, 26, 12, 14, 10, 40];
+  const anchosBase = [12, 10, 14, 16, 22, 22, 10, 12, 8, 30, 14, 9, 8, 11, 10, 26, 12];
   headers1.forEach((_, i) => {
-    ws1.getColumn(i + 1).width = anchos1[i] ?? 14;
+    ws1.getColumn(i + 1).width = i < anchosBase.length ? anchosBase[i] : i === anchosBase.length ? 11 : 13;
   });
+
+  // Primera columna de fotos (base 0): después de los 17 campos + CANT. FOTOS
+  const colPrimeraFoto = headersBase.length + 1;
 
   let filaExcel = 2;
   for (const f of filas) {
@@ -89,63 +105,32 @@ export async function generarExcelConFotos(registros: Registro[]): Promise<Blob>
       f.fecha, f.hora, f.usuario, f.codigo, f.descripcion_auto, f.descripcion_manual,
       f.cantidad, f.cantidad_inicial, f.sumado, f.detalle_sumas, f.sector, f.columna ?? '',
       f.fila ?? '', f.casillero ?? '', f.posicion ?? '', f.ubicacion, f.sustitucion,
-      '', f.cant_fotos, f.archivos,
+      f.cant_fotos,
+      ...Array.from({ length: numFotos }, () => ''),
     ]);
-    row.height = 80;
+    row.height = 70;
 
-    const path = f._fotosPaths[0];
-    if (path) {
-      const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${path}`;
+    // Una imagen por foto, dentro de su celda (sin texto de ruta)
+    for (let i = 0; i < f._fotosPaths.length; i++) {
+      const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${f._fotosPaths[i]}`;
       try {
         const resp = await fetch(url);
+        if (!resp.ok) continue;
         const ab = await resp.arrayBuffer();
         const imageId = wb.addImage({
           buffer: new Uint8Array(ab),
           extension: 'jpeg',
         } as any);
         ws1.addImage(imageId, {
-          tl: { col: 18, row: filaExcel - 1 },
-          br: { col: 18, row: filaExcel },
+          tl: { col: colPrimeraFoto + i, row: filaExcel - 1 },
+          ext: { width: 78, height: 78 },
           editAs: 'oneCell',
         } as any);
       } catch {
-        // si falla la foto, dejar vacío
+        // si falla una foto, esa celda queda vacía pero el Excel sigue
       }
     }
     filaExcel++;
-  }
-
-  // ---- Hoja 2: Fotos ----
-  const ws2 = wb.addWorksheet('Fotos');
-  ws2.properties.defaultColWidth = 16;
-  ws2.addRow(['CODIGO', 'USUARIO', 'FECHA', 'N° FOTO', 'FOTO', 'ARCHIVO']);
-  ws2.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  ws2.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1565C0' } };
-
-  let fila2 = 2;
-  for (const f of filas) {
-    const paths = f._fotosPaths;
-    paths.forEach(async (p: string, idx: number) => {
-      const row = ws2.addRow([f.codigo, f.usuario, f.fecha, idx + 1, '', p]);
-      row.height = 60;
-      try {
-        const url = `${SUPABASE_URL}/storage/v1/object/public/fotos/${p}`;
-        const resp = await fetch(url);
-        const ab = await resp.arrayBuffer();
-        const imageId = wb.addImage({
-          buffer: new Uint8Array(ab),
-          extension: 'jpeg',
-        } as any);
-        ws2.addImage(imageId, {
-          tl: { col: 5, row: fila2 - 1 },
-          br: { col: 5, row: fila2 },
-          editAs: 'oneCell',
-        } as any);
-      } catch {
-        // ignorar
-      }
-    });
-    fila2 += Math.max(1, paths.length);
   }
 
   const buf = await wb.xlsx.writeBuffer();

@@ -45,7 +45,7 @@ Dos pantallas:
 - **Búsqueda de descripciones arreglada (01/12/2026):** con el teclado del celular el último caracter a veces llegaba después del blur y el código parecía no existir. Ahora la búsqueda se dispara **sola 400 ms después de escribir** (sinNeed de salir del cuadro) y el blur toma el texto directo del input. Verificado con `90915yzzm3` en minúsculas y sin blur, y también con el teclado propio abc123.
 - **Excel con "Invalid Date" arreglado (01/12/2026):** `soloFecha/soloHora/formatoFecha` en `src/lib/texto.ts` le agregaban una `Z` a fechas que Supabase ya devuelve con zona (`+00:00`). Ahora detectan si ya trae zona y no la duplican (y devuelven vacío si la fecha es inválida). Verificado exportando desde la app y leyendo el xlsx: "01/12/2026", "09:14 a. m."
 - Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
-  - **Exportar a Excel** (con fotos, para WhatsApp)
+  - **Exportar a Excel** (con fotos, para WhatsApp). **Una sola pestaña "Conteo"** (se eliminó la pestaña "Fotos"). Las fotos se ven como **imágenes embebidas** en columnas `FOTO 1`, `FOTO 2`… (tantas como la mayor cantidad de fotos de un artículo, mínimo 6). Se sacó la columna de texto con la ruta del archivo. Verificado: el xlsx tiene `xl/media/imageN.jpeg` y los anclas en las celdas correctas; openpyxl no lista las imágenes pero están en el archivo.
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
   - **Tamaño de letra como desplegable**
 - Botón de usuario (ej "Marco") abre modal con la lista de usuarios (Marco, Martín, Nicolás, Raúl) y el campo para agregar uno nuevo.

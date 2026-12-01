@@ -201,8 +201,12 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
 
   const onCodigoCambio = (v: string) => setCodigo(v.replace(/[^A-Za-zÑñ0-9 ]/g, '').toUpperCase());
 
-  const confirmarCodigo = async () => {
-    const key = claveCodigo(codigo);
+  // Busca las descripciones. Si viene del teclado del celular, se pasa el texto
+// directo del cuadro (porque el ultimo caracter a veces llega despues del blur).
+const confirmarCodigo = useCallback(
+  async (valor?: string) => {
+    const texto = valor ?? codigo;
+    const key = claveCodigo(texto);
     if (!key) {
       setDescripcionAuto(null);
       setDescripcionAlternativa(null);
@@ -212,9 +216,9 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     setBuscandoDescripcion(true);
     try {
       const [desc, alt, sust] = await Promise.all([
-        buscarDescripcion(codigo),
-        buscarDescripcionAlternativa(codigo),
-        tieneSustitucion(codigo),
+        buscarDescripcion(texto),
+        buscarDescripcionAlternativa(texto),
+        tieneSustitucion(texto),
       ]);
       setDescripcionAuto(desc);
       setDescripcionAlternativa(alt);
@@ -222,7 +226,18 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
     } finally {
       setBuscandoDescripcion(false);
     }
-  };
+  },
+  [codigo]
+);
+
+// Con el teclado del celular no hace falta salir del cuadro: se busca sola.
+useEffect(() => {
+  if (!claveCodigo(codigo)) return;
+  const t = setTimeout(() => {
+    void confirmarCodigo(codigo);
+  }, 400);
+  return () => clearTimeout(t);
+}, [codigo, confirmarCodigo]);
 
   const cambiarCantidad = (delta: number) => setCantidad(Math.max(1, cantidad + delta));
 
@@ -596,7 +611,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
             <input
               value={codigo}
               onChange={(e) => onCodigoCambio(e.target.value)}
-              onBlur={confirmarCodigo}
+              onBlur={(e) => confirmarCodigo(e.currentTarget.value)}
               placeholder="Código del artículo"
               inputMode="text"
               autoCapitalize="characters"

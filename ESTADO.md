@@ -41,6 +41,7 @@ Dos pantallas:
 - **Tamaño de la app (⚙ Opciones):** desplegable de **50% a 150%**, arranca en **80%**. Todo (letras, botones, fotos, ancho) se achica o crece junto. Se guarda y se acuerda al cerrar.
 - **Nuevo cuadro "Descripción alternativa":** abajo del de DESCRIPCION, con fondo gris y texto en negrita, consulta la tabla `nombres_sp` (Excel `Otra fuente de nombres\SpArticulos.xlsx`, 15.005 códigos) con la misma normalización del catálogo oficial. **No se guarda en el registro ni sale en VER/Excel** (solo se muestra al cargar). Cada cuadro automático (oficial y alternativo) tiene un botón de **clonar** que copia su texto a DESCRIPCION.
 - **DESCRIPCION** (antes "Descripción a mano") va justo debajo del código y es **obligatoria** (se escribe o se clona). Verificado: clonar copia "FILTRO ACEITE" y GUARDAR con el cuadro vacío avisa "Faltan datos: Descripción…".
+- **Búsqueda de descripciones arreglada (01/12/2026):** con el teclado del celular el último caracter a veces llegaba después del blur y el código parecía no existir. Ahora la búsqueda se dispara **sola 400 ms después de escribir** (sinNeed de salir del cuadro) y el blur toma el texto directo del input. Verificado con `90915yzzm3` en minúsculas y sin blur, y también con el teclado propio abc123.
 - Botón **⚙ Opciones funciona** (callback desde `App.tsx`), abre panel con pantalla completa:
   - **Exportar a Excel** (con fotos, para WhatsApp)
   - **Modo claro / oscuro como DESPLEGABLE** (Selector) — verificado que al elegir "Modo oscuro" se aplica de verdad (fondo `rgb(14,15,18)`)
@@ -70,7 +71,7 @@ Dos pantallas:
 
 - El servidor de desarrollo de Vite **se quedó con CSS viejo** una vez (el navegador tenía 131 reglas y no aplicaba `max-w-md`). Se arregló matiendo el proceso de Vite y levantándolo de nuevo. **Si una clase nueva no aplica, reiniciar el dev server.**
 - Las clases CSS útiles (Tailwind-like, hechas a mano) están en `src/estilos.css`: `.grid-cols-N`, `.max-w-md`, `.items-center`, colores semánticos, etc. Cuando se agregue una clase nueva al JSX, verificar que exista en el CSS.
-- **El "404 de la nube" era una dirección mal anotada.** La app SIEMPRE estuvo andando: el worker es `app-conteo-stock` y su URL real es `https://app-conteo-stock.garciajesusrul.workers.dev`. La que había anotada (`26-11-24-...`) no existe. Verificado el 30/11/2026: responde 200 y sirve la última versión publicada desde GitHub (los deploys se hacen solos al pusear a `main`).
+- **El "404 de la nube" era una dirección mal anotada.** La app SIEMPRE estuvo andando: el worker es `app-conteo-stock` y su URL real es `https://app-conteo-stock.garciajesusraul.workers.dev`. La que había anotada (`26-11-24-...`) no existe. Verificado el 30/11/2026: responde 200 y sirve la última versión publicada desde GitHub (los deploys se hacen solos al pusear a `main`).
 - **Clases viejas de Tailwind:** el proyecto ya NO usa Tailwind, tiene CSS propio en `src/estilos.css`. **TODOS los componentes fueron reescritos con el estilo nuevo** (30/11/2026): VER, aviso de duplicado, editor de registros, grilla, teclados, modal, panel de opciones y pantalla de exportar (en `App.tsx`). Quedaron 4 clases menores (`app`, `last:border-0`, `mt-0.5`, `py-2.5`) detectadas por el chequeo automático pero son marcadores o están escapadas en el CSS (falsos avisos).
 
 ## Hecho el lunes 30/11/2026 (verificado en local)

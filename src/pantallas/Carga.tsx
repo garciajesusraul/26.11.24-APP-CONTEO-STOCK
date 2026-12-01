@@ -11,6 +11,7 @@ import {
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
 import { claveCodigo } from '../lib/texto';
+import { guardarUsuario } from '../lib/ajustes';
 import { Selector } from '../comp/Selector';
 import { TecladoAlfa } from '../comp/TecladoAlfa';
 import { TecladoNum } from '../comp/TecladoNum';
@@ -44,7 +45,7 @@ const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqu
 // Ancho de la app en rem: al cambia el tamaño de la app (%), el ancho se achica o crece con todo lo demas
 const ANCHO_PANTALLA = '28.125rem';
 
-export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => void }) {
+export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: (usuario?: string) => void }) {
   // ---------- Ajustes ----------
   const [usuario, setUsuario] = useState('Marco');
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -160,6 +161,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       return;
     }
     setUsuario(v);
+    guardarUsuario(v);
   }, []);
 
   const agregarUsuarioHandler = async () => {
@@ -168,6 +170,7 @@ export default function Carga({ onAbrirOpciones }: { onAbrirOpciones?: () => voi
       const u = await agregarUsuario(nuevoUsuario.trim());
       setUsuarios((prev) => [...prev, u]);
       setUsuario(u.nombre);
+      guardarUsuario(u.nombre);
       setAbrirAgregarUsuario(false);
       setNuevoUsuario('');
     } catch (e: any) {
@@ -442,7 +445,7 @@ useEffect(() => {
             </span>
             {usuario}
           </button>
-          <button className="btn-redondo" type="button" onClick={onAbrirOpciones} title="Opciones">
+          <button className="btn-redondo" type="button" onClick={() => onAbrirOpciones?.(usuario)} title="Opciones">
             <IconoEngranaje size={20} />
           </button>
         </div>

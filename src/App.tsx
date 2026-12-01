@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { generarExcelConFotos, compartirExcel, compartirArchivo } from './lib/exportar';
-import { cargarAjustes, guardarTema, guardarEscala, Tema, Escala } from './lib/ajustes';
+import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, Tema, Escala } from './lib/ajustes';
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
 import { PanelOpciones } from './comp/PanelOpciones';
@@ -17,6 +17,8 @@ export default function App() {
   const [exportando, setExportando] = useState(false);
   const [exportProgreso, setExportProgreso] = useState('');
   const [archivoCompartir, setArchivoCompartir] = useState<{ blob: Blob; nombre: string } | null>(null);
+  const [usuarioActual, setUsuarioActual] = useState(ajustesIniciales.usuario);
+  const [modoPendiente, setModoPendiente] = useState<'exportar' | 'compartir' | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);
@@ -39,19 +41,32 @@ export default function App() {
   const nombreExcel = () =>
     `Conteo_stock_${new Date().toISOString().slice(0, 10)}_${new Date().toISOString().slice(11, 13)}${new Date().toISOString().slice(14, 16)}.xlsx`;
 
-  const manejarCompartir = async () => {
+  // Comparación sin tildes ni distinción de mayúsculas (Raúl / Raul)
+  const esRaul = (nombre: string) =>
+    nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'raul';
+
+  /** Genera el Excel con los registros elegidos y hace lo que pidió el usuario. */
+  const ejecutarAccion = async (accion: 'exportar' | 'compartir', todosLosUsuarios: boolean) => {
     setExportando(true);
-    setExportProgreso('Preparando Excel para compartir…');
+    setExportProgreso('Buscando registros…');
     try {
       const { listarTodosRegistros } = await import('./lib/api');
       const todos = await listarTodosRegistros();
-      const blob = await generarExcelConFotos(todos);
+      // Por defecto, solo lo que cargó el usuario actual
+      const registros = todosLosUsuarios ? todos : todos.filter((r) => r.usuario === usuarioActual);
+      setExportProgreso(`Preparando Excel con ${registros.length} registros…`);
+      const blob = await generarExcelConFotos(registros);
       const nombre = nombreExcel();
       setExportando(false);
       setExportProgreso('');
-      // Si el celular no abre la hoja de compartir (el gesto ya pasó), mostramos el botón
-      const listo = await compartirArchivo(blob, nombre);
-      if (!listo) setArchivoCompartir({ blob, nombre });
+
+      if (accion === 'exportar') {
+        await compartirExcel(blob, nombre);
+      } else {
+        // Si el celular no abre la hoja de compartir, mostramos el botón con un gesto fresco
+        const listo = await compartirArchivo(blob, nombre);
+        if (!listo) setArchivoCompartir({ blob, nombre });
+      }
     } catch (e: any) {
       setExportando(false);
       setExportProgreso('');
@@ -59,29 +74,24 @@ export default function App() {
     }
   };
 
-  const manejarExportar = async () => {
-    setExportando(true);
-    setExportProgreso('Descargando registros…');
-    try {
-      // Importante: para exportar necesitamos todos los registros, no solo los 50 de pantalla.
-      // listarTodosRegistros está en api pero no se importa aquí; se importa abajo.
-      const { listarTodosRegistros } = await import('./lib/api');
-      const todos = await listarTodosRegistros();
-      setExportProgreso(`Preparando Excel con ${todos.length} registros…`);
-      const blob = await generarExcelConFotos(todos);
-      await compartirExcel(blob, nombreExcel());
-    } catch (e: any) {
-      alert('No se pudo exportar: ' + (e.message || 'error desconocido'));
-    } finally {
-      setExportando(false);
-      setExportProgreso('');
-    }
+  /** Solo Raúl elige si quiere sus registros o los de todos. */
+  const pedirModo = (accion: 'exportar' | 'compartir') => {
+    if (esRaul(usuarioActual)) setModoPendiente(accion);
+    else void ejecutarAccion(accion, false);
   };
 
   return (
     <div className="app min-h-100dvh">
       {pantalla === 'carga' ? (
-        <Carga onAbrirOpciones={() => setAbrirOpciones(true)} />
+        <Carga
+          onAbrirOpciones={(u) => {
+            if (u) {
+              setUsuarioActual(u);
+              guardarUsuario(u);
+            }
+            setAbrirOpciones(true);
+          }}
+        />
       ) : (
         <Ver onVolver={() => setPantalla('carga')} onAbrirOpciones={() => setAbrirOpciones(true)} />
       )}
@@ -94,8 +104,8 @@ export default function App() {
           setTema={setTema}
           escala={escala}
           setEscala={setEscala}
-          onExportar={manejarExportar}
-          onCompartir={manejarCompartir}
+          onExportar={() => pedirModo('exportar')}
+          onCompartir={() => pedirModo('compartir')}
         />
       )}
 
@@ -171,6 +181,48 @@ export default function App() {
                   COMPARTIR EXCEL
                 </button>
                 <button type="button" className="btn-c w-full" style={{ height: '3rem' }} onClick={() => setArchivoCompartir(null)}>
+                  CANCELAR
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modoPendiente && (
+        <div className="modal-fondo">
+          <div className="velo" />
+          <div className="modal-caja" style={{ maxWidth: '24rem' }}>
+            <div className="modal-cuerpo">
+              <div className="flex flex-col gap-3">
+                <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--texto)', textAlign: 'center' }}>
+                  ¿Qué registros querés incluir?
+                </div>
+                <button
+                  type="button"
+                  className="btn-c btn-rojo w-full"
+                  style={{ height: '3.2rem', fontSize: '0.95rem' }}
+                  onClick={() => {
+                    const accion = modoPendiente;
+                    setModoPendiente(null);
+                    void ejecutarAccion(accion, false);
+                  }}
+                >
+                  SOLO LO QUE CARGUÉ YO
+                </button>
+                <button
+                  type="button"
+                  className="btn-c w-full"
+                  style={{ height: '3.2rem', fontSize: '0.95rem' }}
+                  onClick={() => {
+                    const accion = modoPendiente;
+                    setModoPendiente(null);
+                    void ejecutarAccion(accion, true);
+                  }}
+                >
+                  TODO LO DE TODOS LOS USUARIOS
+                </button>
+                <button type="button" className="btn-c w-full" style={{ height: '3rem', background: 'transparent', border: 'none' }} onClick={() => setModoPendiente(null)}>
                   CANCELAR
                 </button>
               </div>

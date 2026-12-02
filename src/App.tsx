@@ -213,7 +213,8 @@ export default function App() {
           }}
           onUsuarioCambio={(u) => cambiarUsuario(u)}
           trabado={!!estadoApp?.conteo_cerrado && !todoAbierto}
-          ocultarBarraInferior={modoRetiros && pestanas.length > 0}
+          ocultarBarraInferior={false}
+          desplazadaAbajo={(modoRetiros || todoAbierto) && pestanas.length > 1}
           soloLectura={soloLectura && !todoAbierto}
         />
       ) : pantalla === 'retiros' && (permisos?.retira || todoAbierto) ? (

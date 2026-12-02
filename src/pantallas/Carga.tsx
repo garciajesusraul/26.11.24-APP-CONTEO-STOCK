@@ -7,6 +7,7 @@ import {
   buscarDescripcionAlternativa,
   tieneSustitucion,
   buscarDuplicado,
+  buscarMismoLugar,
   guardarConteo,
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
@@ -51,6 +52,7 @@ export default function Carga({
   onUsuarioCambio: avisarUsuario,
   trabado = false,
   ocultarBarraInferior = false,
+  desplazadaAbajo = false,
   soloLectura = false,
 }: {
   onAbrirOpciones?: (usuario?: string) => void;
@@ -60,6 +62,8 @@ export default function Carga({
   trabado?: boolean;
   /** En modo RETIROS la barra de abajo la pone la app (para no pisarla). */
   ocultarBarraInferior?: boolean;
+  /** Si la app muestra su barra de navegación abajo, esta barra se sube un poco para no taparla. */
+  desplazadaAbajo?: boolean;
   /** El usuario no tiene permiso de edición: solo mira. */
   soloLectura?: boolean;
 }) {
@@ -105,6 +109,7 @@ export default function Carga({
 
   // ---------- Duplicados ----------
   const [duplicadoAbierto, setDuplicadoAbierto] = useState(false);
+  const [mismoLugar, setMismoLugar] = useState<any>(null);
   const [duplicado, setDuplicado] = useState<any>(null);
 
   // ---------- Botón GUARDAR ----------
@@ -340,7 +345,7 @@ useEffect(() => {
   ];
 
   // ---------- GUARDAR ----------
-  const manejarGuardar = async (desdePregunta = false): Promise<boolean> => {
+  const manejarGuardar = async (desdePregunta = false, ignorarMismoLugar = false): Promise<boolean> => {
     if (guardarEstado === 'guardado') return true;
     if (obligatoriosFaltan.length > 0) {
       alert('Faltan datos: ' + obligatoriosFaltan.join(', '));
@@ -348,6 +353,22 @@ useEffect(() => {
     }
     setGuardarEstado('guardando');
     try {
+      // ¿Ya cargaste este mismo articulo en este mismo lugar? Es el error mas facil de hacer contando.
+      if (!esVacio && !ignorarMismoLugar) {
+        const yaAca = await buscarMismoLugar({
+          codigo,
+          sector,
+          columna: mostrarColumnaFila ? columna : null,
+          fila: mostrarColumnaFila ? fila : null,
+          casillero: sector === 'E' ? casillero : null,
+          posicion: mostrarICD ? posicion : null,
+        });
+        if (yaAca) {
+          setMismoLugar(yaAca);
+          setGuardarEstado('normal');
+          return false;
+        }
+      }
       const duplicados = await buscarDuplicado(codigo);
       if (duplicados.length > 0 && !esVacio) {
         setDuplicado({
@@ -502,6 +523,15 @@ useEffect(() => {
       return (base + delta + nFotos) % nFotos;
     });
   };
+
+  // Texto de la ubicacion para el cartel de "ya cargado en el mismo lugar"
+  const textoMismoLugar = mismoLugar
+    ? mismoLugar.sector === 'E'
+      ? `Sector E, Fila ${mismoLugar.fila}, Casillero ${mismoLugar.casillero}`
+      : mismoLugar.sector === 'ESCOBILLAS'
+        ? 'Sector Escobillas'
+        : `Sector ${mismoLugar.sector}, Columna ${mismoLugar.columna}, Fila ${mismoLugar.fila}`
+    : '';
 
   return (
     <div
@@ -890,7 +920,7 @@ useEffect(() => {
 
       {/* ─── Barra inferior (en modo RETIROS la maneja la app) ─── */}
       {!ocultarBarraInferior && (
-      <div className="barra-bottom">
+      <div className="barra-bottom" style={desplazadaAbajo ? { bottom: '4.6rem' } : undefined}>
         <div
           style={{
             maxWidth: ANCHO_PANTALLA,
@@ -1010,6 +1040,27 @@ useEffect(() => {
         />
       )}
 
+      {/* ─── Aviso: ya cargaste este articulo en este mismo lugar ─── */}
+      {mismoLugar && (
+        <Modal abierto titulo="¿Ya cargaste este artículo acá?" onCerrar={() => setMismoLugar(null)}>
+          <div className="text-center">
+            <p className="mb-3 texto-medio">
+              El codigo <b>{mismoLugar.codigo}</b> ya esta cargado en <b>{textoMismoLugar}</b> con cantidad <b>{mismoLugar.cantidad}</b>.
+            </p>
+            <p className="text-sm texto-sec mb-4">
+              Si es un artículo distinto que quedó en el mismo lugar, revisá el código. Si es el mismo y lo querés sumar, usa el aviso de duplicado.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3rem', fontWeight: 800 }} onClick={() => void manejarGuardar(true, true)}>
+                GUARDAR IGUAL
+              </button>
+              <button type="button" className="btn-c w-full" style={{ height: '3rem' }} onClick={() => setMismoLugar(null)}>
+                REVISAR
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {/* ─── Elegir / agregar usuario ─── */}
       {abrirAgregarUsuario && (
         <Modal abierto titulo="Usuario" onCerrar={() => setAbrirAgregarUsuario(false)}>

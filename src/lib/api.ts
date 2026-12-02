@@ -129,6 +129,53 @@ export async function buscarDuplicado(codigo: string): Promise<Duplicado[]> {
   return arr;
 }
 
+/**
+ * Busca si el MISMO artículo ya está cargado en el MISMO lugar
+ * (mismo sector, columna, fila, casillero y posición).
+ * Sirve para avisar antes de guardar: contando, es el error más fácil de hacer.
+ */
+export async function buscarMismoLugar(params: {
+  codigo: string;
+  sector: string;
+  columna: number | null;
+  fila: number | null;
+  casillero: number | null;
+  posicion: string | null;
+}): Promise<Registro | null> {
+  const key = (params.codigo ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 30)
+    .replace(/ /g, '');
+  if (!key) return null;
+
+  let q: any = supabase
+    .from('registros')
+    .select('*')
+    .eq('codigo_key', key)
+    .eq('es_vacio', false)
+    .eq('sector', params.sector);
+
+  // Cada sector usa distintas cosas para la ubicación
+  if (params.sector === 'E') {
+    q = q.eq('fila', params.fila).eq('casillero', params.casillero);
+  } else if (params.sector === 'ESCOBILLAS') {
+    // Escobillas no tiene columna ni fila: se compara por posición
+    if (params.posicion) q = q.eq('posicion', params.posicion);
+  } else {
+    q = q.eq('columna', params.columna).eq('fila', params.fila);
+    if (params.posicion) q = q.eq('posicion', params.posicion);
+  }
+
+  const { data, error } = await q.order('creado_en', { ascending: false }).limit(1);
+  if (error) return null;
+  return (data && data.length > 0 ? (data[0] as Registro) : null);
+}
+
 // ---------- Guardar / sumar ----------
 export interface GuardarConteoResult extends Registro {}
 

@@ -179,8 +179,13 @@ function hojaStockAlDia(wb: any, filas: FilaStock[], movimientos: Movimiento[], 
       f.salidas,
       f.stock_actual,
     ]);
-    if (f.stock_actual < 0) {
+    // En rojo: quedó en negativo, o se movió sin estar nunca en el conteo
+    const negativo = f.stock_actual < 0;
+    const sinConteo = f.contado === 0 && (f.salidas > 0 || f.devoluciones > 0 || f.ingresos > 0);
+    if (negativo || sinConteo) {
+      row.getCell(1).font = { bold: true, color: { argb: 'FFE4002B' } };
       row.getCell(8).font = { bold: true, color: { argb: 'FFE4002B' } };
+      if (!f.descripcion) row.getCell(2).value = 'NO ESTÁ EN EL CATÁLOGO';
     }
   }
 }

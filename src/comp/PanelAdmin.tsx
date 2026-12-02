@@ -12,10 +12,13 @@ import {
   listarPersonas,
   borrarPersona,
   stockCodigo,
+  resumenRetiros,
+  excelResumenRetiros,
   type UsuarioConPermisos,
   type Favorito,
   type PersonaRetira,
   type EstadoApp,
+  type ResumenRetiros,
 } from '../lib/retiros';
 import { claveCorrecta } from '../lib/seguridad';
 import { IconoCandado, IconoClonar } from './Iconos';
@@ -46,6 +49,13 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
   // ---------- Cierre automático ----------
   const [autoActivo, setAutoActivo] = useState(estadoApp?.cierre_auto_activo ?? true);
   const [autoFecha, setAutoFecha] = useState(estadoApp?.cierre_auto_fecha ?? '2026-12-05T22:00');
+
+  // ---------- Resumen de retiros ----------
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [resDesde, setResDesde] = useState(hoy);
+  const [resHasta, setResHasta] = useState(hoy);
+  const [resumen, setResumen] = useState<ResumenRetiros | null>(null);
+  const [cargandoResumen, setCargandoResumen] = useState(false);
 
   // ---------- Permisos ----------
   const [usuarios, setUsuarios] = useState<UsuarioConPermisos[]>([]);
@@ -158,6 +168,38 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
   };
 
   // ---------- Permisos ----------
+  const verResumen = async () => {
+    if (!resDesde || !resHasta) {
+      setError('Elegí desde qué día hasta qué día');
+      return;
+    }
+    if (resDesde > resHasta) {
+      setError('La fecha de inicio no puede ser posterior a la de fin');
+      return;
+    }
+    setCargandoResumen(true);
+    setError(null);
+    try {
+      const r = await resumenRetiros(resDesde, resHasta);
+      setResumen(r);
+    } catch {
+      setError('No se pudo armar el resumen');
+    } finally {
+      setCargandoResumen(false);
+    }
+  };
+
+  const bajarResumen = async () => {
+    if (!resumen) return;
+    try {
+      const blob = await excelResumenRetiros(resumen);
+      const { compartirExcel } = await import('../lib/exportar');
+      await compartirExcel(blob, `Resumen_retiros_${resumen.desde}_a_${resumen.hasta}.xlsx`);
+    } catch {
+      setError('No se pudo bajar el resumen');
+    }
+  };
+
   const togglePermiso = async (u: UsuarioConPermisos, campo: 'entra' | 'carga_conteo' | 'edita' | 'retira') => {
     if (u.es_admin && campo === 'entra') {
       setError('Tu permiso de entrar no se puede apagar');
@@ -350,6 +392,85 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
         >
           {estadoApp?.app_bloqueada ? 'DESBLOQUEAR APP' : 'BLOQUEAR APP'}
         </button>
+      </div>
+
+      {/* ═══ Resumen de retiros ═══ */}
+      <div className="tarjeta-c p-3">
+        <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Resumen de retiros</span>
+        <p className="text-sm mt-1 mb-2 texto-medio">
+          Elegí un día o un rango de días y mirá cuánto salió, cuánto volvió y qué artículos quedaron en cero o en negativo. Después lo podés bajar en Excel.
+        </p>
+        <div className="flex gap-2 mb-2">
+          <div className="flex-1">
+            <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>DESDE</label>
+            <input type="date" value={resDesde} onChange={(e) => setResDesde(e.target.value)} className="campo-c w-full" style={{ height: '2.8rem', fontSize: '0.9rem' }} />
+          </div>
+          <div className="flex-1">
+            <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>HASTA</label>
+            <input type="date" value={resHasta} onChange={(e) => setResHasta(e.target.value)} className="campo-c w-full" style={{ height: '2.8rem', fontSize: '0.9rem' }} />
+          </div>
+        </div>
+        <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3rem', fontWeight: 800 }} onClick={() => void verResumen()} disabled={cargandoResumen}>
+          {cargandoResumen ? 'ARMANDO…' : 'VER RESUMEN'}
+        </button>
+
+        {resumen && (
+          <div className="mt-3 flex flex-col gap-3">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-2 rounded-xl text-center" style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}>
+                <div className="text-xs texto-sec" style={{ fontWeight: 700 }}>SALIERON</div>
+                <div className="texto-rojo" style={{ fontWeight: 800, fontSize: '1.3rem' }}>{resumen.salidas}</div>
+              </div>
+              <div className="p-2 rounded-xl text-center" style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}>
+                <div className="text-xs texto-sec" style={{ fontWeight: 700 }}>VOLVIERON</div>
+                <div style={{ fontWeight: 800, fontSize: '1.3rem' }}>{resumen.devoluciones}</div>
+              </div>
+              <div className="p-2 rounded-xl text-center" style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}>
+                <div className="text-xs texto-sec" style={{ fontWeight: 700 }}>ENTRARON</div>
+                <div style={{ fontWeight: 800, fontSize: '1.3rem' }}>{resumen.ingresos}</div>
+              </div>
+            </div>
+
+            <div className="text-xs texto-sec" style={{ fontWeight: 700 }}>
+              {resumen.cantidadMovimientos} movimientos · {resumen.anulados} anulados
+            </div>
+
+            {resumen.porQuienRetira.length > 0 && (
+              <div>
+                <div className="text-xs mb-1" style={{ fontWeight: 800, color: 'var(--rojo)' }}>QUIÉN RETIRÓ</div>
+                <div className="flex flex-wrap gap-1">
+                  {resumen.porQuienRetira.map((p) => (
+                    <span key={p.nombre} className="chip-c" style={{ fontSize: '0.8rem' }}>
+                      {p.nombre}: {p.cantidad}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {resumen.problematicos.length > 0 && (
+              <div>
+                <div className="text-xs mb-1" style={{ fontWeight: 800, color: 'var(--rojo)' }}>
+                  ARTÍCULOS QUE QUEDARON EN CERO O EN NEGATIVO
+                </div>
+                <div className="flex flex-col gap-1">
+                  {resumen.problematicos.map((p) => (
+                    <div key={p.codigo} className="flex items-center justify-between gap-2 p-1 rounded-lg" style={{ background: 'var(--rojo-suave)' }}>
+                      <span className="font-mono text-sm" style={{ fontWeight: 700 }}>{p.codigo}</span>
+                      <span className="text-xs" style={{ fontWeight: 800, color: 'var(--rojo)' }}>
+                        queda {p.stock_actual}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button type="button" className="btn-c w-full" style={{ height: '3rem', fontWeight: 800 }} onClick={() => void bajarResumen()}>
+              BAJAR EN EXCEL
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ═══ Permisos ═══ */}

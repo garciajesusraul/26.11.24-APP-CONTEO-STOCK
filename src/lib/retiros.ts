@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { soloFecha, soloHora } from './texto';
 
 // ============================================================================
 // RETIROS · INGRESOS · MOVIMIENTOS  (todo lo nuevo de la pantalla RETIROS-INGRESOS)
@@ -420,6 +421,145 @@ export async function agregarPersona(nombre: string): Promise<PersonaRetira> {
 export async function borrarPersona(id: string) {
   const { error } = await supabase.from('personas_retira').delete().eq('id', id);
   if (error) throw error;
+}
+
+// ------------------- Resumen de retiros (para Raúl) -----------------------
+
+export interface ResumenRetiros {
+  desde: string;
+  hasta: string;
+  salidas: number;
+  devoluciones: number;
+  ingresos: number;
+  cantidadMovimientos: number;
+  anulados: number;
+  porTipo: Array<{ tipo: string; cantidad: number; renglones: number }>;
+  porQuienRetira: Array<{ nombre: string; cantidad: number }>;
+  problematicos: Array<{ codigo: string; stock_actual: number; salidas: number }>;
+  movimientos: Movimiento[];
+}
+
+/** Movimientos entre dos fechas (incluye los dos días enteros). */
+export async function resumenRetiros(desde: string, hasta: string): Promise<ResumenRetiros> {
+  // desde/hasta vienen como "2026-12-07". Se arma el rango en hora de Argentina.
+  const d = new Date(`${desde}T00:00:00-03:00`).toISOString();
+  const h = new Date(`${hasta}T23:59:59-03:00`).toISOString();
+
+  const { data, error } = await (supabase as any)
+    .from('movimientos')
+    .select('*')
+    .gte('creado_en', d)
+    .lte('creado_en', h)
+    .order('creado_en', { ascending: false });
+  if (error) throw error;
+  const lista = (data ?? []) as Movimiento[];
+
+  const vivos = lista.filter((m) => !m.anulado);
+  const suma = (tipo: string) => vivos.filter((m) => m.tipo === tipo).reduce((a, m) => a + m.cantidad, 0);
+
+  // Quiénes retiraron (solo salidas y devoluciones)
+  const porQuien = new Map<string, number>();
+  for (const m of vivos) {
+    if (!m.quien_retira) continue;
+    porQuien.set(m.quien_retira, (porQuien.get(m.quien_retira) ?? 0) + m.cantidad);
+  }
+
+  // Artículos con problemas: quedaron en cero o en negativo
+  const salidasPorCodigo = new Map<string, number>();
+  for (const m of vivos) {
+    if (m.tipo === 'SALIDA') salidasPorCodigo.set(m.codigo_key, (salidasPorCodigo.get(m.codigo_key) ?? 0) + m.cantidad);
+  }
+  const problematicos: Array<{ codigo: string; stock_actual: number; salidas: number }> = [];
+  const { stockDeVarios } = await import('./retiros');
+  const stocks = await stockDeVarios([...salidasPorCodigo.keys()]);
+  for (const [clave, salidas] of salidasPorCodigo) {
+    const actual = stocks[clave] ?? 0;
+    if (actual <= 0) {
+      const codigo = vivos.find((m) => m.codigo_key === clave)?.codigo ?? clave;
+      problematicos.push({ codigo, stock_actual: actual, salidas });
+    }
+  }
+  problematicos.sort((a, b) => a.stock_actual - b.stock_actual);
+
+  return {
+    desde,
+    hasta,
+    salidas: suma('SALIDA'),
+    devoluciones: suma('DEVOLUCION'),
+    ingresos: suma('INGRESO'),
+    cantidadMovimientos: vivos.length,
+    anulados: lista.filter((m) => m.anulado).length,
+    porTipo: [
+      { tipo: 'SALIDA', cantidad: suma('SALIDA'), renglones: vivos.filter((m) => m.tipo === 'SALIDA').length },
+      { tipo: 'DEVOLUCION', cantidad: suma('DEVOLUCION'), renglones: vivos.filter((m) => m.tipo === 'DEVOLUCION').length },
+      { tipo: 'INGRESO', cantidad: suma('INGRESO'), renglones: vivos.filter((m) => m.tipo === 'INGRESO').length },
+    ],
+    porQuienRetira: [...porQuien.entries()].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad),
+    problematicos,
+    movimientos: lista,
+  };
+}
+
+/** Baja el resumen en un Excel de una hoja. */
+export async function excelResumenRetiros(r: ResumenRetiros): Promise<Blob> {
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Resumen');
+
+  const titulo = `Resumen de movimientos del ${r.desde} al ${r.hasta}`;
+  ws.addRow([titulo]);
+  ws.getRow(1).font = { bold: true, size: 13 };
+  ws.addRow([]);
+
+  ws.addRow(['TOTALES']);
+  ws.getRow(3).font = { bold: true };
+  ws.addRow(['Salieron (retiros)', r.salidas]);
+  ws.addRow(['Volvieron (devoluciones)', r.devoluciones]);
+  ws.addRow(['Entraron (compras)', r.ingresos]);
+  ws.addRow(['Movimientos cargados', r.cantidadMovimientos]);
+  ws.addRow(['Movimientos anulados', r.anulados]);
+  ws.addRow([]);
+
+  ws.addRow(['QUIÉN RETIRÓ']);
+  ws.getRow(10).font = { bold: true };
+  ws.addRow(['Persona', 'Unidades']);
+  for (const p of r.porQuienRetira) ws.addRow([p.nombre, p.cantidad]);
+  const filaProblemas = ws.rowCount + 2;
+
+  if (r.problematicos.length > 0) {
+    ws.addRow([]);
+    ws.addRow(['ARTÍCULOS QUE QUEDARON EN CERO O EN NEGATIVO']);
+    ws.getRow(filaProblemas).font = { bold: true, color: { argb: 'FFE4002B' } };
+    ws.addRow(['Código', 'Queda', 'Se retiró']);
+    for (const p of r.problematicos) ws.addRow([p.codigo, p.stock_actual, p.salidas]);
+  }
+
+  ws.addRow([]);
+  ws.addRow(['DETALLE DE MOVIMIENTOS']);
+  ws.getRow(ws.rowCount).font = { bold: true };
+  ws.addRow(['FECHA', 'HORA', 'TIPO', 'CÓDIGO', 'DESCRIPCIÓN', 'CANTIDAD', 'QUIÉN RETIRA', 'QUIÉN CARGÓ', 'ANULADO']);
+  for (const m of r.movimientos) {
+    ws.addRow([
+      soloFecha(m.creado_en),
+      soloHora(m.creado_en),
+      m.tipo,
+      m.codigo,
+      m.descripcion_manual ?? m.descripcion_auto ?? '',
+      m.cantidad,
+      m.quien_retira ?? '',
+      m.usuario,
+      m.anulado ? 'SI' : 'NO',
+    ]);
+  }
+
+  ws.getColumn(1).width = 30;
+  ws.getColumn(2).width = 14;
+  ws.getColumn(3).width = 14;
+  ws.getColumn(4).width = 16;
+  ws.getColumn(5).width = 34;
+
+  const buf = await wb.xlsx.writeBuffer();
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
 // ------------------- Buscador de artículos (como Google) ------------------

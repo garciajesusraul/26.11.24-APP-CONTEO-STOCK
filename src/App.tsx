@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { generarExcelStock, compartirExcel, compartirArchivo } from './lib/exportar';
-import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, Tema, Escala } from './lib/ajustes';
+import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, leerModoTotal, guardarModoTotal, Tema, Escala } from './lib/ajustes';
 import { obtenerEstadoApp, permisosDe, type EstadoApp, type PermisosUsuario } from './lib/retiros';
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
@@ -34,6 +34,9 @@ export default function App() {
   const [modoPendiente, setModoPendiente] = useState<'exportar' | 'compartir' | null>(null);
   const [bloqueado, setBloqueado] = useState(!estaDesbloqueado());
 
+  // ---------- Modo TOTAL de Raúl (para probar todas las pantallas) ----------
+  const [modoTotal, setModoTotal] = useState(() => leerModoTotal());
+
   // ---------- Estado de la app (cierre, modo) y permisos del usuario ----------
   const [estadoApp, setEstadoApp] = useState<EstadoApp | null>(null);
   const [permisos, setPermisos] = useState<PermisosUsuario | null>(null);
@@ -41,6 +44,8 @@ export default function App() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const esRaul = SIN_TILDES(usuarioActual) === 'raul';
+  // En MODO TOTAL, Ra�l ve todas las pantallas aunque todav�a no llegue la fecha.
+  const todoAbierto = modoTotal && esRaul;
 
   const revisarEstado = useCallback(async () => {
     try {
@@ -70,7 +75,7 @@ export default function App() {
   useEffect(() => {
     if (pantallaFijada || !estadoApp || !permisos) return;
     if (!permisos.entra) return;
-    if (estadoApp.modo === 'RETIROS' && permisos.retira) {
+    if ((estadoApp.modo === 'RETIROS' || todoAbierto) && (permisos.retira || todoAbierto)) {
       setPantalla('retiros');
     } else if (estadoApp.conteo_cerrado) {
       // Entre el cierre y el 07/12 la app abre en VER
@@ -79,7 +84,7 @@ export default function App() {
       setPantalla(permisos.carga_conteo ? 'carga' : 'ver');
     }
     setPantallaFijada(true);
-  }, [estadoApp, permisos, pantallaFijada]);
+  }, [estadoApp, permisos, pantallaFijada, todoAbierto]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);
@@ -148,15 +153,16 @@ export default function App() {
   };
 
   // ---------- Pantallas disponibles (barra de abajo en modo RETIROS) ----------
+  // En MODO TOTAL, Raúl ve todas las pantallas aunque todavía no llegue la fecha.
   const pestanas = useMemo(() => {
     if (!estadoApp || !permisos) return [];
-    if (estadoApp.modo !== 'RETIROS') return [];
+    if (estadoApp.modo !== 'RETIROS' && !todoAbierto) return [];
     const lista: Array<{ id: Pantalla; texto: string }> = [];
-    if (permisos.retira) lista.push({ id: 'retiros', texto: esRaul ? 'RETIROS-INGRESOS' : 'RETIROS' });
+    if (permisos.retira || todoAbierto) lista.push({ id: 'retiros', texto: esRaul ? 'RETIROS-INGRESOS' : 'RETIROS' });
     lista.push({ id: 'ver', texto: 'VER' });
-    if (permisos.carga_conteo) lista.push({ id: 'carga', texto: esRaul ? 'HACER STOCK' : 'CARGA' });
+    if (permisos.carga_conteo || todoAbierto) lista.push({ id: 'carga', texto: esRaul ? 'HACER STOCK' : 'CARGA' });
     return lista;
-  }, [estadoApp, permisos, esRaul]);
+  }, [estadoApp, permisos, esRaul, todoAbierto]);
 
   // ---------- Pantallas bloqueadas ----------
   if (cargandoEstado && !estadoApp) {
@@ -206,14 +212,15 @@ export default function App() {
             setAbrirOpciones(true);
           }}
           onUsuarioCambio={(u) => cambiarUsuario(u)}
-          trabado={!!estadoApp?.conteo_cerrado}
+          trabado={!!estadoApp?.conteo_cerrado && !todoAbierto}
           ocultarBarraInferior={modoRetiros && pestanas.length > 0}
-          soloLectura={soloLectura}
+          soloLectura={soloLectura && !todoAbierto}
         />
-      ) : pantalla === 'retiros' && permisos?.retira ? (
+      ) : pantalla === 'retiros' && (permisos?.retira || todoAbierto) ? (
         <Retiros
           usuario={usuarioActual}
           esAdmin={esRaul}
+          forzarIngreso={todoAbierto}
           onVolver={() => setPantalla('ver')}
           onAbrirOpciones={(u) => {
             cambiarUsuario(u);
@@ -229,7 +236,7 @@ export default function App() {
       )}
 
       {/* ─── Barra de pantallas (solo en modo RETIROS) ─── */}
-      {modoRetiros && pestanas.length > 1 && (
+      {(modoRetiros || todoAbierto) && pestanas.length > 1 && (
         <div className="barra-bottom" style={{ justifyContent: 'center' }}>
           {pestanas.map((p) => (
             <button
@@ -282,6 +289,12 @@ export default function App() {
           onExportar={() => pedirModo('exportar')}
           onCompartir={() => pedirModo('compartir')}
           usuarioActual={usuarioActual}
+          modoTotal={modoTotal}
+          onCerrarSesion={() => setBloqueado(true)}
+          onCambioModoTotal={(v) => {
+            setModoTotal(v);
+            guardarModoTotal(v);
+          }}
           esAdmin={esRaul}
           estadoApp={estadoApp}
           onCambioEstado={() => void revisarEstado()}
@@ -368,7 +381,15 @@ export default function App() {
         </div>
       )}
 
-      {bloqueado && <PantallaBloqueo onDesbloquear={() => setBloqueado(false)} />}
+      {bloqueado && (
+        <PantallaBloqueo
+          onDesbloquear={(u) => {
+            cambiarUsuario(u);
+            setPantallaFijada(false);
+            setBloqueado(false);
+          }}
+        />
+      )}
 
       {modoPendiente && (
         <div className="modal-fondo">

@@ -55,6 +55,7 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
   const [stockFavs, setStockFavs] = useState<Record<string, number>>({});
   const [nuevaCat, setNuevaCat] = useState('');
   const [nuevaEtiq, setNuevaEtiq] = useState('');
+  const [editando, setEditando] = useState<Favorito | null>(null);
 
   // ---------- Quién retira ----------
   const [personas, setPersonas] = useState<PersonaRetira[]>([]);
@@ -175,18 +176,48 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
   };
 
   // ---------- Favoritos ----------
+  const empezarEdicion = (f: Favorito) => {
+    setEditando(f);
+    setNuevaCat(f.categoria);
+    setNuevaEtiq(f.etiqueta);
+    setError(null);
+  };
+
+  const cancelarEdicion = () => {
+    setEditando(null);
+    setNuevaCat('');
+    setNuevaEtiq('');
+    setError(null);
+  };
+
   const agregarFavorito = async () => {
     if (!nuevaEtiq.trim() || !nuevaCat.trim()) {
       setError('Poné la categoría y el código');
       return;
     }
     try {
-      await guardarFavorito({ categoria: nuevaCat.trim(), etiqueta: nuevaEtiq.trim(), codigo_key: nuevaEtiq.trim() });
+      await guardarFavorito({ categoria: nuevaCat.trim(), etiqueta: nuevaEtiq.trim() });
       setNuevaEtiq('');
       await cargar();
       avisar('Código agregado');
     } catch {
       setError('No se pudo agregar el código');
+    }
+  };
+
+  const guardarEdicion = async () => {
+    if (!editando) return;
+    if (!nuevaEtiq.trim() || !nuevaCat.trim()) {
+      setError('Poné la categoría y el código');
+      return;
+    }
+    try {
+      await guardarFavorito({ id: editando.id, categoria: nuevaCat.trim(), etiqueta: nuevaEtiq.trim() });
+      cancelarEdicion();
+      await cargar();
+      avisar('Código actualizado');
+    } catch {
+      setError('No se pudo guardar el cambio');
     }
   };
 
@@ -385,14 +416,27 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
                   const hay = stockFavs[f.codigo_key];
                   const enConteo = hay !== undefined && hay !== 0;
                   return (
-                    <div key={f.id} className="flex items-center gap-2">
+                    <div
+                      key={f.id}
+                      className="flex items-center gap-2 p-1 rounded-lg"
+                      style={{ background: editando?.id === f.id ? 'var(--rojo-suave)' : 'transparent' }}
+                    >
                       <span className="font-mono text-sm truncate flex-1" style={{ fontWeight: 700, color: enConteo ? 'var(--texto)' : 'var(--rojo)' }}>
                         {f.etiqueta}
                       </span>
                       <span className="text-xs texto-sec flex-shrink-0" style={{ fontWeight: 700, color: enConteo ? 'var(--texto-medio)' : 'var(--rojo)' }}>
                         {enConteo ? `OK · hay ${hay}` : 'NO ESTÁ EN EL CONTEO'}
                       </span>
-                      <button type="button" className="btn-c flex-shrink-0" style={{ height: '1.9rem', padding: '0 0.5rem', fontSize: '0.72rem' }} onClick={() => void borrarFav(f.id)}>
+                      <button
+                        type="button"
+                        className="btn-c flex-shrink-0"
+                        style={{ height: '1.9rem', padding: '0 0.5rem', fontSize: '0.72rem', fontWeight: 800 }}
+                        onClick={() => empezarEdicion(f)}
+                        title="Editar este código"
+                      >
+                        EDITAR
+                      </button>
+                      <button type="button" className="btn-c flex-shrink-0" style={{ height: '1.9rem', padding: '0 0.5rem', fontSize: '0.72rem' }} onClick={() => void borrarFav(f.id)} title="Borrar">
                         ✕
                       </button>
                     </div>
@@ -403,11 +447,33 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
         ))}
 
         <div className="flex flex-col gap-2 mt-2">
+          {editando && (
+            <div
+              className="p-2 rounded-xl text-sm flex items-center justify-between gap-2"
+              style={{ background: 'var(--rojo-suave)', border: '1px solid var(--rojo)' }}
+            >
+              <span style={{ fontWeight: 800, color: 'var(--rojo)' }}>Editando: {editando.etiqueta}</span>
+              <button type="button" className="btn-c flex-shrink-0" style={{ height: '2rem', fontSize: '0.75rem' }} onClick={cancelarEdicion}>
+                CANCELAR
+              </button>
+            </div>
+          )}
           <input value={nuevaCat} onChange={(e) => setNuevaCat(e.target.value)} placeholder="Categoría (ej: FILTROS DE AIRE)" className="campo-c" style={{ height: '2.8rem', fontSize: '0.9rem' }} />
-          <input value={nuevaEtiq} onChange={(e) => setNuevaEtiq(e.target.value)} placeholder="Código o nombre (ej: 17801-0E030)" className="campo-c" style={{ height: '2.8rem', fontSize: '0.9rem' }} />
-          <button type="button" className="btn-c btn-rojo w-full" style={{ height: '2.8rem', fontWeight: 700 }} onClick={() => void agregarFavorito()}>
-            AGREGAR CÓDIGO
-          </button>
+          <input value={nuevaEtiq} onChange={(e) => setNuevaEtiq(e.target.value)} placeholder={editando ? 'Código o nombre' : 'Código o nombre (ej: 17801-0E030)'} className="campo-c" style={{ height: '2.8rem', fontSize: '0.9rem' }} />
+          {editando ? (
+            <div className="flex gap-2">
+              <button type="button" className="btn-c btn-rojo flex-1" style={{ height: '2.8rem', fontWeight: 700 }} onClick={() => void guardarEdicion()}>
+                GUARDAR CAMBIOS
+              </button>
+              <button type="button" className="btn-c" style={{ height: '2.8rem', fontWeight: 700 }} onClick={cancelarEdicion}>
+                CANCELAR
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-c btn-rojo w-full" style={{ height: '2.8rem', fontWeight: 700 }} onClick={() => void agregarFavorito()}>
+              AGREGAR CÓDIGO
+            </button>
+          )}
         </div>
       </div>
 

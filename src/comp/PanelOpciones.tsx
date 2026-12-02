@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Tema, Escala, ESCALAS } from '../lib/ajustes';
-import { leerClaveInicio, guardarClaveInicio, claveCorrecta } from '../lib/seguridad';
+import { leerClaveInicio, guardarClaveInicio, claveCorrecta, cerrarSesion } from '../lib/seguridad';
 import type { EstadoApp } from '../lib/retiros';
 import { Selector } from './Selector';
 import { PanelAdmin } from './PanelAdmin';
-import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado, IconoOjo } from './Iconos';
+import { IconoExcel, IconoLuna, IconoLetra, IconoWhatsapp, IconoCandado, IconoOjo, IconoUsuario } from './Iconos';
 
 export interface PanelOpcionesProps {
   abierto: boolean;
@@ -19,6 +19,10 @@ export interface PanelOpcionesProps {
   esAdmin?: boolean;
   estadoApp?: EstadoApp | null;
   onCambioEstado?: () => void;
+  modoTotal?: boolean;
+  onCambioModoTotal?: (v: boolean) => void;
+  /** Cerrar la sesión: la próxima vez se pide usuario y contraseña de nuevo. */
+  onCerrarSesion?: () => void;
 }
 
 export function PanelOpciones({
@@ -34,6 +38,9 @@ export function PanelOpciones({
   esAdmin = false,
   estadoApp = null,
   onCambioEstado,
+  modoTotal = false,
+  onCambioModoTotal,
+  onCerrarSesion,
 }: PanelOpcionesProps) {
   const [claveActual, setClaveActual] = useState('');
   const [claveNueva, setClaveNueva] = useState('');
@@ -150,7 +157,7 @@ export function PanelOpciones({
                 <span className="texto-rojo flex">
                   <IconoCandado size={20} />
                 </span>
-                <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Contraseña de inicio</span>
+                <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Contraseña de inicio de usuario común</span>
               </div>
               {/* Clave actual, se puede ver para el caso de que se olvide */}
               <div
@@ -209,6 +216,66 @@ export function PanelOpciones({
                   </p>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* ─── Cerrar sesión (para todos los usuarios) ─── */}
+          <div className="tarjeta-c p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="texto-rojo flex">
+                <IconoUsuario size={20} />
+              </span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Sesión</span>
+            </div>
+            <p className="text-sm mb-2 texto-medio">
+              Estás usando la app como <b>{usuarioActual}</b>. Si cerrás la sesión, la próxima vez hay que elegir usuario y poner la contraseña de nuevo.
+            </p>
+            <button
+              type="button"
+              className="btn-c btn-rojo w-full"
+              style={{ height: '3.2rem', fontWeight: 800 }}
+              onClick={() => {
+                if (!window.confirm('¿Cerrar la sesión? La próxima vez hay que elegir usuario y poner la contraseña.')) return;
+                cerrarSesion();
+                onCerrar();
+                onCerrarSesion?.();
+              }}
+            >
+              CERRAR SESIÓN
+            </button>
+          </div>
+
+          {/* ═══ Modo total (solo Raúl): abre todas las pantallas para probarlas ═══ */}
+          {esAdmin && (
+            <div className="tarjeta-c p-3">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Modo de la app</span>
+                <span
+                  className="text-xs"
+                  style={{
+                    fontWeight: 800,
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: 9999,
+                    background: modoTotal ? 'var(--rojo)' : 'var(--tarjeta-suave)',
+                    color: modoTotal ? '#FFFFFF' : 'var(--texto-medio)',
+                    border: '1px solid var(--borde)',
+                  }}
+                >
+                  {modoTotal ? 'MODO TOTAL' : 'MODO NORMAL'}
+                </span>
+              </div>
+              <p className="text-sm mb-2 texto-medio">
+                En <b>modo normal</b> se cumplen las reglas y las fechas: lo que se ve depende de los permisos y del día.
+                En <b>modo total</b> vos podés abrir todas las pantallas (RETIROS-INGRESOS, VER y HACER STOCK) para ver cómo quedaron y probarlas.
+              </p>
+              <button
+                type="button"
+                className={modoTotal ? 'btn-c w-full' : 'btn-c btn-rojo w-full'}
+                style={{ height: '3.2rem', fontWeight: 800 }}
+                onClick={() => onCambioModoTotal?.(!modoTotal)}
+              >
+                {modoTotal ? 'VOLVER A MODO NORMAL' : 'PASAR A MODO TOTAL'}
+              </button>
             </div>
           )}
 

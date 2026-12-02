@@ -34,6 +34,8 @@ const ANCHO_PANTALLA = '28.125rem';
 export interface RetirosProps {
   usuario: string;
   esAdmin: boolean;
+  /** MODO TOTAL de Raúl: muestra la pestaña INGRESO aunque no sea administrador. */
+  forzarIngreso?: boolean;
   onVolver: () => void;
   onAbrirOpciones?: (usuario?: string) => void;
 }
@@ -45,7 +47,9 @@ const SIN_TILDES = (t: string) =>
     .toLowerCase()
     .trim();
 
-export default function Retiros({ usuario, esAdmin, onVolver, onAbrirOpciones }: RetirosProps) {
+export default function Retiros({ usuario, esAdmin, forzarIngreso = false, onVolver, onAbrirOpciones }: RetirosProps) {
+  // En MODO TOTAL de Raúl también se ve la pestaña de INGRESO
+  const verIngreso = esAdmin || forzarIngreso;
   // ---------- Pestañas ----------
   const [pestana, setPestana] = useState<'RETIRO' | 'INGRESO'>('RETIRO');
 
@@ -442,7 +446,7 @@ export default function Retiros({ usuario, esAdmin, onVolver, onAbrirOpciones }:
           <span className="logo">
             <img src="/logo-toyota.png" alt="Toyota" />
           </span>
-          <span className="titulo">{esAdmin ? 'RETIROS-INGRESOS' : 'RETIROS'}</span>
+          <span className="titulo">{verIngreso ? 'RETIROS-INGRESOS' : 'RETIROS'}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="chip-c">
@@ -547,8 +551,9 @@ export default function Retiros({ usuario, esAdmin, onVolver, onAbrirOpciones }:
                     onChange={(e) => setCodigo(e.target.value.replace(/[^A-Za-zÑñ0-9 -]/g, '').toUpperCase())}
                     onBlur={() => void confirmarCodigo()}
                     placeholder="Código del artículo"
+                     autoCapitalize="characters"
                     className="campo-c flex-1"
-                    style={{ height: '3.4rem', fontSize: '1.05rem' }}
+                     style={{ height: '3.4rem', fontSize: '1.05rem', textTransform: 'uppercase' }}
                   />
                   <button
                     type="button"
@@ -673,7 +678,7 @@ export default function Retiros({ usuario, esAdmin, onVolver, onAbrirOpciones }:
         )}
 
         {/* ═══════════ PESTAÑA INGRESO ═══════════ */}
-        {pestana === 'INGRESO' && esAdmin && (
+        {pestana === 'INGRESO' && verIngreso && (
           <>
             <div className="tarjeta-c p-3 flex flex-col gap-3">
               <div className="text-sm" style={{ fontWeight: 800, color: 'var(--texto)' }}>

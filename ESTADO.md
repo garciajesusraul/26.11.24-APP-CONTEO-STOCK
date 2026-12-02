@@ -118,7 +118,9 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
-01/12/2026 · RAUL26 — **RETIROS-INGRESOS: pantalla nueva, cierre de conteo, permisos y Excel con 3 hojas.** Todo armado y probado en local (verificado en el navegador). El plan completo quedó en `C:\Users\Usuario\.opencode\plan\26.11-CONTEO-PLAN-RETIROS-INGRESOS.md`.
+02/12/2026 · RAUL26 — **RETIROS-INGRESOS: pantalla nueva, cierre de conteo, permisos y Excel con 3 hojas.** Todo armado y probado en local (verificado en el navegador). El plan completo quedó en `C:\Users\Usuario\.opencode\plan\26.11-CONTEO-PLAN-RETIROS-INGRESOS.md`.
+
+Lo que se armó:
 
 Lo que se armó:
 - **Base (Supabase):** tablas nuevas `movimientos` (SALIDA / DEVOLUCION / INGRESO), `favoritos` (22 códigos semilla de FILTROS Y OTROS), `personas_retira` (10 nombres), `opciones` (estado del cierre, modo y bloqueo). Columnas nuevas en `usuarios` (entra, carga_conteo, edita, retira, es_admin) y en `registros` (origen). Funciones: `fn_stock_codigo`, `fn_resumen_stock`, `fn_movimiento_guardar`, `fn_movimiento_anular`, `fn_movimiento_masivo`, `fn_app_estado`, `fn_cierre_manual`, `fn_cierre_reabrir`, `fn_cierre_auto_config`, `fn_app_bloquear`, `fn_permisos_usuario`.
@@ -155,6 +157,22 @@ Verificado en local (navegador): cartel "HAY 1" al escribir el código; retiro g
 - [ ] Después de publicar, recargar la app en los celulares (a veces queda la versión vieja guardada).
 
 **Para probar en local:** `node scripts/probar-retiros.mjs activar` (deja la base en modo RETIROS con los permisos del 07/12 y el conteo cerrado) y al terminar `node scripts/probar-retiros.mjs restaurar` (vuelve todo como estaba).
+
+### Hecho el 02/12/2026 (segunda tanda, todo verificado en el navegador)
+
+- **MODO TOTAL / MODO NORMAL** (en Opciones de Raúl): en modo normal se cumplen las reglas y las fechas; en **modo total** Raúl puede abrir todas las pantallas (RETIROS-INGRESOS con la pestaña INGRESO, VER y HACER STOCK) aunque no haya llegado el 07/12, para ver cómo quedaron y probarlas. Se guarda en el dispositivo (`stock_modo_total`).
+- **Pantalla VER rehecha:** los artículos van **agrupados** (si un código está cargado en 2 lugares se ve UNA sola ficha con la cantidad total). Tres botones por artículo: **ojo (VER)**, **EDITAR** y **ELIMINAR**. El ojo abre la ventana del artículo: fotos con flechas, el total, y abajo **"DÓNDE ESTÁ CARGADO"** con cada registro en texto (sector/columna/fila · unidades · usuario · fecha) y su botón EDITAR. Eliminar borra todos los lugares de ese artículo (avisa cuántos son). Los "ARTICULO VACIO" se muestran sueltos.
+- **Botón SIG (SIGUIENTE):** ya no lleva a VER. Deja todo listo para cargar **otro artículo en la misma ubicación**: vacía el código, las descripciones, pone la cantidad en 1 y **mantiene sector/columna/fila/casillero**. Si hay cosas sin guardar, pregunta: GUARDAR (guarda y limpia) / SEGUIR SIN GUARDAR (descarta y limpia) / CANCELAR. Si al guardar aparece el aviso de duplicado, al resolverlo se sigue con lo pedido.
+- **Entrada con usuario + contraseña:** la pantalla de bloqueo ahora pide **elegir el usuario (desplegable) Y la contraseña**; no se entra sin las dos. Para todos la contraseña es la de inicio (2026), para Raúl es la suya (1123).
+- **CERRAR SESIÓN** en Opciones (para todos los usuarios): al cerrar, la próxima vez hay que elegir usuario y poner contraseña de nuevo.
+- **"Contraseña de inicio"** ahora dice **"Contraseña de inicio de usuario común"**.
+- **Filtros y otros: modo de edición.** Cada código tiene botón **EDITAR** (además de la ✕ para borrar). Al editar se cargan la categoría y el código en los campos de abajo y aparece **GUARDAR CAMBIOS** / CANCELAR. El código que se usa para buscar se calcula de la etiqueta: lo que va entre paréntesis es solo para leer ("90915-YZZD2 (PRUEBA)" busca "90915YZZD2", y "LSPE (LAMPARA PATENTE)" busca "LSPE"). Verificado: editar y guardar no rompió la búsqueda.
+- **La app arranca en MODO OSCURO** (antes arrancaba en claro). Si alguien quiere claro, lo elige en Opciones y se respeta.
+- **Campo del código en mayúsculas:** ya funcionaba (se vio en el navegador: escribir "90915yzzd2" muestra "90915YZZD2"); se le agregó `textTransform: uppercase` y `autoCapitalize` para que se vea en mayúscula siempre, también en la pantalla de retiros.
+- **Arreglo:** la pantalla CARGA arrancaba con el primer usuario de la lista y pisaba el guardado; ahora arranca con el que quedó guardado y avisa a la app cuando cambia.
+- **Arreglo:** `hayAlgoCargado` tenía `typeof cantidad === 'number'`, que siempre da verdadero, así que el cartel de "¿guardar?" aparecía hasta con la pantalla vacía. Ahora solo aparece si hay algo escrito.
+
+**Pendiente del Excel:** el usuario vio una vez un renglón vacío en la hoja "Conteo". Se probó generar el Excel 3 veces (con y sin fotos, con las 3 hojas) y **nunca se pudo repetir**: los renglones salen siempre completos. Se cree que ese archivo salió de una versión vieja de la app guardada en el celular. Falta que el usuario exporte de nuevo con la app nueva y_confirme.
 
 30/11/2026 · RAUL26 — Se agregó el cuadro de Descripción alternativa (fuente SpArticulos.xlsx) con botones clonar, se reordenaron los cuadros y DESCRIPCION pasó a ser obligatoria. El usuario ya creó la tabla `nombres_sp` en Supabase (SQL Editor, `filas = 0`) y se corrió `python importar-nombres-sp.py`: **11.334 nombres cargados** (de 15.005 filas; 3.671 se descartaron porque al normalizar el código se repetían). Verificado en el navegador: para `90915YZZD2` salen "FILTRO ACEITE" y "KIT FILTRO Y ACEITE 5W30 X 8LTS HILUX-SW4 2016-2025 ORIGINAL", y ambos botones clonar copian el texto a DESCRIPCION.
 

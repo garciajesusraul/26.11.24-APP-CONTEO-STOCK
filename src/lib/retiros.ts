@@ -343,17 +343,34 @@ export async function listarFavoritos(): Promise<Favorito[]> {
   return (data ?? []) as Favorito[];
 }
 
+/**
+ * Calcula el código que se USA para buscar a partir de lo que se VE.
+ * "90915-YZZD2" -> "90915YZZD2"
+ * "LSPE (LAMPARA PATENTE)" -> "LSPE"  (lo que está entre paréntesis es solo para leer)
+ */
+export function keyDeEtiqueta(etiqueta: string): string {
+  const sinParentesis = (etiqueta ?? '').split('(')[0];
+  return sinParentesis
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .trim();
+}
+
 export async function guardarFavorito(f: {
   id?: string;
   categoria: string;
   etiqueta: string;
-  codigo_key: string;
+  codigo_key?: string;
   orden?: number;
 }) {
   const fila: any = {
     categoria: f.categoria.trim(),
     etiqueta: f.etiqueta.trim(),
-    codigo_key: f.codigo_key.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    codigo_key: f.codigo_key
+      ? f.codigo_key.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+      : keyDeEtiqueta(f.etiqueta),
     orden: f.orden ?? 0,
   };
   if (f.id) {

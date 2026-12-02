@@ -111,7 +111,8 @@ export default function Carga({
   const [guardarEstado, setGuardarEstado] = useState<'normal' | 'guardando' | 'guardado'>('normal');
 
   // ---------- Preguntar antes de ir a VER/SIG ----------
-  const [verPregunta, setVerPregunta] = useState(false);
+  const [preguntaPara, setPreguntaPara] = useState<'ver' | 'sig' | null>(null);
+  const [preguntaPendiente, setPreguntaPendiente] = useState(false);
 
   // ---------- Pantalla completa ----------
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
@@ -339,11 +340,11 @@ useEffect(() => {
   ];
 
   // ---------- GUARDAR ----------
-  const manejarGuardar = async () => {
-    if (guardarEstado === 'guardado') return;
+  const manejarGuardar = async (desdePregunta = false): Promise<boolean> => {
+    if (guardarEstado === 'guardado') return true;
     if (obligatoriosFaltan.length > 0) {
       alert('Faltan datos: ' + obligatoriosFaltan.join(', '));
-      return;
+      return false;
     }
     setGuardarEstado('guardando');
     try {
@@ -364,7 +365,8 @@ useEffect(() => {
         });
         setDuplicadoAbierto(true);
         setGuardarEstado('normal');
-        return;
+        if (desdePregunta) setPreguntaPendiente(true);
+        return false;
       }
 
       const resultado = await guardarConteo({
@@ -388,9 +390,11 @@ useEffect(() => {
       }
       setGuardarEstado('guardado');
       setFotosPendientes([]);
+      return true;
     } catch {
       setGuardarEstado('normal');
       alert('No se pudo guardar. Revisá el internet.');
+      return false;
     }
   };
 
@@ -417,9 +421,18 @@ useEffect(() => {
       }
       setGuardarEstado('guardado');
       setFotosPendientes([]);
+      // Si venía del cartel de "¿guardar?", se sigue con lo que se había pedido
+      if (preguntaPendiente) {
+        setPreguntaPendiente(false);
+        void terminarPregunta(true);
+      }
     } catch {
       setGuardarEstado('normal');
       alert('No se pudo guardar.');
+      if (preguntaPendiente) {
+        setPreguntaPendiente(false);
+        setPreguntaPara('sig');
+      }
     }
   };
 
@@ -428,12 +441,17 @@ useEffect(() => {
     setGuardarEstado('normal');
   };
 
+  // ¿Hay algo escrito que todavía no se guardó?
   const hayAlgoCargado = () =>
-    codigo !== '' || descripcionManual !== '' || typeof cantidad === 'number' || fotosPendientes.length > 0 || guardarEstado === 'guardado';
+    codigo !== '' || descripcionManual.trim() !== '' || descAutoEscrito() || fotosPendientes.length > 0 || cantidad > 1;
 
+  // La descripción automática también cuenta como dato cargado
+  const descAutoEscrito = () => descripcionAuto !== null || descripcionAlternativa !== null;
+
+  /** SIGUIENTE: deja todo listo para cargar OTRO artículo en la MISMA ubicación. */
   const manejarSIG = () => {
     if (guardarEstado !== 'guardado' && hayAlgoCargado()) {
-      setVerPregunta(true);
+      setPreguntaPara('sig');
       return;
     }
     limpiarParaNuevo();
@@ -441,10 +459,22 @@ useEffect(() => {
 
   const manejarVER = () => {
     if (guardarEstado !== 'guardado' && hayAlgoCargado()) {
-      setVerPregunta(true);
+      setPreguntaPara('ver');
       return;
     }
     window.dispatchEvent(new CustomEvent('ir-a-ver'));
+  };
+
+  /** Después de decidir en el cartel: guardar y seguir, o seguir sin guardar. */
+  const terminarPregunta = (guardar: boolean) => {
+    const para = preguntaPara;
+    setPreguntaPara(null);
+    setPreguntaPendiente(false);
+    if (para === 'sig') {
+      limpiarParaNuevo();
+    } else if (para === 'ver') {
+      window.dispatchEvent(new CustomEvent(guardar ? 'ir-a-ver' : 'ir-a-ver-sin-guardar'));
+    }
   };
 
   const limpiarParaNuevo = () => {
@@ -759,7 +789,7 @@ useEffect(() => {
               spellCheck={false}
               enterKeyHint="done"
               className="campo-c flex-1"
-              style={{ height: '3.4rem', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }}
+              style={{ height: '3.4rem', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700, textTransform: 'uppercase' }}
             />
             <button
               type="button"
@@ -897,7 +927,7 @@ useEffect(() => {
 
           <button
             type="button"
-            onClick={manejarGuardar}
+            onClick={() => void manejarGuardar()}
             disabled={guardarEstado === 'guardando'}
             className={guardarEstado === 'guardado' ? 'btn-c' : 'btn-c btn-rojo'}
             style={{ width: '3.4rem', height: '3.4rem' }}
@@ -1069,18 +1099,28 @@ useEffect(() => {
       )}
 
       {/* ─── Preguntar antes de ir a VER/SIG ─── */}
-      {verPregunta && (
-        <Modal abierto titulo="¿Guardar antes de continuar?" onCerrar={() => setVerPregunta(false)}>
+      {preguntaPara && (
+        <Modal abierto titulo="¿Guardar antes de continuar?" onCerrar={() => setPreguntaPara(null)}>
           <div className="text-center">
-            <p className="mb-4 texto-medio">Hay datos cargados en la pantalla. ¿Querés guardarlos antes de ir a VER?</p>
+            <p className="mb-4 texto-medio">
+              {preguntaPara === 'sig'
+                ? 'Hay datos cargados en la pantalla. ¿Querés guardarlos antes de cargar el siguiente artículo?'
+                : 'Hay datos cargados en la pantalla. ¿Querés guardarlos antes de ir a VER?'}
+            </p>
             <div className="flex flex-col gap-2">
               <button
                 type="button"
                 className="btn-c btn-rojo w-full"
                 style={{ height: '3rem' }}
                 onClick={() => {
-                  manejarGuardar();
-                  setVerPregunta(false);
+                  void manejarGuardar(true).then((ok) => {
+                    if (ok) {
+                      setPreguntaPara(null);
+                      void terminarPregunta(true);
+                    }
+                    // Si no se pudo, queda el cartel de duplicado o el aviso de faltan datos;
+                    // al resolver el duplicado se sigue con lo que se había pedido.
+                  });
                 }}
               >
                 GUARDAR
@@ -1090,8 +1130,8 @@ useEffect(() => {
                 className="btn-c w-full"
                 style={{ height: '3rem' }}
                 onClick={() => {
-                  setVerPregunta(false);
-                  window.dispatchEvent(new CustomEvent('ir-a-ver-sin-guardar'));
+                  setPreguntaPara(null);
+                  void terminarPregunta(false);
                 }}
               >
                 SEGUIR SIN GUARDAR
@@ -1100,7 +1140,9 @@ useEffect(() => {
                 type="button"
                 className="btn-c w-full"
                 style={{ height: '3rem', background: 'transparent', border: 'none' }}
-                onClick={() => setVerPregunta(false)}
+                onClick={() => {
+                  setPreguntaPara(null);
+                }}
               >
                 CANCELAR
               </button>

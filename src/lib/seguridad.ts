@@ -42,6 +42,15 @@ export function bloquearApp() {
   localStorage.removeItem(LS_DESBLOQUEADO);
 }
 
+/**
+ * Cerrar sesión: se vuelve a pedir usuario y contraseña la próxima vez.
+ * También se olvida el permisito de Raúl, así tiene que poner su clave otra vez.
+ */
+export function cerrarSesion() {
+  localStorage.removeItem(LS_DESBLOQUEADO);
+  localStorage.removeItem(LS_RAUL_OK);
+}
+
 /** Comparación sin espacios: las claves son solo números. */
 export function claveCorrecta(ingresada: string, esperada: string): boolean {
   return ingresada.trim() === esperada.trim() && ingresada.trim() !== '';

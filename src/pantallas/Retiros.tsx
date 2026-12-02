@@ -14,6 +14,7 @@ import {
 } from '../lib/retiros';
 import { buscarDescripcionAlternativa } from '../lib/api';
 import { claveCodigo } from '../lib/texto';
+import { hayInternet, agregarPendiente } from '../lib/pendientes';
 import { TecladoAlfa } from '../comp/TecladoAlfa';
 import { GrillaCantidad } from '../comp/GrillaCantidad';
 import { VentanaFiltros } from '../comp/VentanaFiltros';
@@ -48,6 +49,8 @@ export interface RetirosProps {
   titulo?: string;
   onVolver: () => void;
   onAbrirOpciones?: (usuario?: string) => void;
+  /** Avisa que se guardó algo en el celular (sin internet). */
+  avisarPendientes?: () => void;
 }
 
 const SIN_TILDES = (t: string) =>
@@ -65,6 +68,7 @@ export default function Retiros({
   titulo,
   onVolver,
   onAbrirOpciones,
+  avisarPendientes,
 }: RetirosProps) {
   // En MODO TOTAL de Raúl también se ve la pantalla de INGRESO
   const verIngreso = esAdmin || forzarIngreso;
@@ -236,10 +240,58 @@ export default function Retiros({
   const quitarRenglon = (clave: string) => setRenglones((prev) => prev.filter((r) => r.clave !== clave));
 
   // ---------- Guardar todo ----------
+  /** Deja los artículos guardados en el celular, listos para subir cuando vuelva la señal. */
+  const dejarEnCelular = (lista: Renglon[]): number => {
+    let guardados = 0;
+    for (const r of lista) {
+      const entro = agregarPendiente({
+        tipo: 'movimiento',
+        id: `pend-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        movimiento: tipo,
+        codigo: r.codigo,
+        cantidad: r.cantidad,
+        descripcion_auto: r.descAuto,
+        descripcion_manual: r.descManual,
+        quien_retira: tipo === 'INGRESO' ? null : quienRetira,
+        usuario,
+        nota: null,
+        guardado_en: new Date().toISOString(),
+      });
+      if (entro) guardados++;
+    }
+    return guardados;
+  };
+
   const guardarTodo = async () => {
     if (renglones.length === 0) return;
+
+    // Si ya se sabe que no hay internet, ni se intenta: se guarda en el celular
+    if (!hayInternet()) {
+      const guardados = dejarEnCelular(renglones);
+      setRenglones([]);
+      if (guardados > 0) {
+        setConfirmar({
+          id: 'pendientes',
+          tipo,
+          codigo: `${guardados} artículo(s)`,
+          cantidad: guardados,
+          stock_antes: 0,
+          stock_despues: 0,
+          negativo: false,
+          quien_retira: quienRetira,
+          descripcion_auto: null,
+          descripcion_manual: `Se guardaron ${guardados} en el celular. Se suben cuando vuelva la señal.`,
+        });
+        avisarPendientes?.();
+      } else {
+        setError('No se pudo guardar en el celular (memoria llena). Conectate a internet.');
+      }
+      return;
+    }
+
     setGuardando(true);
     setError(null);
+    const guardadosEnCelular: Renglon[] = [];
     let ok = 0;
     let fallo = '';
     try {
@@ -256,11 +308,36 @@ export default function Retiros({
           });
           ok++;
           if (res.negativo) fallo = `Ojo: ${res.codigo} quedó con stock negativo.`;
-        } catch (e: any) {
-          fallo = `No se pudo cargar ${r.codigo}.`;
-          break;
+        } catch {
+          // Se cortó justo acá: este y los que quedan van al celular
+          guardadosEnCelular.push(r);
         }
       }
+
+      if (guardadosEnCelular.length > 0) {
+        const n = dejarEnCelular(guardadosEnCelular);
+        setRenglones([]);
+        if (n > 0) {
+          setConfirmar({
+            id: 'pendientes',
+            tipo,
+            codigo: `${n} artículo(s)`,
+            cantidad: n,
+            stock_antes: 0,
+            stock_despues: 0,
+            negativo: false,
+            quien_retira: quienRetira,
+            descripcion_auto: null,
+            descripcion_manual: `Se guardaron ${n} en el celular y se suben cuando vuelva la señal.${ok > 0 ? ` (${ok} ya se habían subido)` : ''}`,
+          });
+          avisarPendientes?.();
+        } else {
+          setError('No se pudo guardar en el celular (memoria llena). Conectate a internet.');
+        }
+        await cargarMovimientos();
+        return;
+      }
+
       if (ok > 0) {
         setConfirmar({
           id: 'varios',

@@ -13,6 +13,7 @@ import {
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
 import { claveCodigo } from '../lib/texto';
+import { hayInternet, agregarPendiente, archivoABase64 } from '../lib/pendientes';
 import { guardarUsuario, cargarAjustes } from '../lib/ajustes';
 import { raulEstaAutorizado, autorizarRaul, claveCorrecta, CLAVE_RAUL_POR_DEFECTO } from '../lib/seguridad';
 import { Selector } from '../comp/Selector';
@@ -54,6 +55,7 @@ export default function Carga({
   trabado = false,
   ocultarBarraInferior = false,
   desplazadaAbajo = false,
+  avisarPendientes = () => {},
   soloLectura = false,
 }: {
   onAbrirOpciones?: (usuario?: string) => void;
@@ -67,6 +69,8 @@ export default function Carga({
   desplazadaAbajo?: boolean;
   /** El usuario no tiene permiso de edición: solo mira. */
   soloLectura?: boolean;
+  /** Avisa que se guardó algo en el celular (sin internet) o que se subió. */
+  avisarPendientes?: () => void;
 }) {
   // ---------- Ajustes ----------
   // Arranca con el usuario que quedó guardado la última vez (no con el primero de la lista)
@@ -395,6 +399,50 @@ useEffect(() => {
         return false;
       }
 
+      // ---- Sin internet: se guarda en el celular y se sube cuando vuelva la señal ----
+      if (!hayInternet()) {
+        let fotosBase64: Array<{ nombre: string; base64: string }> = [];
+        try {
+          fotosBase64 = await Promise.all(
+            fotosPendientes.map(async (f, i) => ({
+              nombre: `foto-${i}.jpg`,
+              base64: await archivoABase64(f.file),
+            }))
+          );
+        } catch {
+          alert('No se pudo preparar la foto para guardarla sin internet.');
+          setGuardarEstado('normal');
+          return false;
+        }
+        const entro = agregarPendiente({
+          tipo: 'conteo',
+          id: `pend-${Date.now()}`,
+          usuario,
+          codigo,
+          cantidad,
+          sector,
+          columna: mostrarColumnaFila ? columna : null,
+          fila: mostrarColumnaFila ? fila : null,
+          casillero: sector === 'E' ? casillero : null,
+          posicion: mostrarICD ? posicion : null,
+          descripcion_auto: descripcionAuto,
+          descripcion_manual: descripcionManual || null,
+          tiene_sustitucion: tieneSust,
+          fotos: fotosBase64,
+          guardado_en: new Date().toISOString(),
+        });
+        if (!entro) {
+          alert('Se llenó la memoria del celular. Conectate a internet para subir lo que quedó guardado.');
+          setGuardarEstado('normal');
+          return false;
+        }
+        setGuardarEstado('guardado');
+        setFotosPendientes([]);
+        limpiarParaNuevo();
+        avisarPendientes();
+        return true;
+      }
+
       const resultado = await guardarConteo({
         usuario,
         codigo,
@@ -418,6 +466,41 @@ useEffect(() => {
       setFotosPendientes([]);
       return true;
     } catch {
+      // Se cortó el internet en el medio: se guarda en el celular y se sube después
+      try {
+        const fotosBase64 = await Promise.all(
+          fotosPendientes.map(async (f, i) => ({
+            nombre: `foto-${i}.jpg`,
+            base64: await archivoABase64(f.file),
+          }))
+        );
+        const entro = agregarPendiente({
+          tipo: 'conteo',
+          id: `pend-${Date.now()}`,
+          usuario,
+          codigo,
+          cantidad,
+          sector,
+          columna: mostrarColumnaFila ? columna : null,
+          fila: mostrarColumnaFila ? fila : null,
+          casillero: sector === 'E' ? casillero : null,
+          posicion: mostrarICD ? posicion : null,
+          descripcion_auto: descripcionAuto,
+          descripcion_manual: descripcionManual || null,
+          tiene_sustitucion: tieneSust,
+          fotos: fotosBase64,
+          guardado_en: new Date().toISOString(),
+        });
+        if (entro) {
+          setGuardarEstado('guardado');
+          setFotosPendientes([]);
+          limpiarParaNuevo();
+          avisarPendientes();
+          return true;
+        }
+      } catch {
+        // si tampoco se pudo en el celular, sigue al aviso de abajo
+      }
       setGuardarEstado('normal');
       alert('No se pudo guardar. Revisá el internet.');
       return false;

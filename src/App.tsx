@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { generarExcelStock, compartirExcel, compartirArchivo } from './lib/exportar';
 import { cargarAjustes, guardarTema, guardarEscala, guardarUsuario, leerModoTotal, guardarModoTotal, Tema, Escala } from './lib/ajustes';
 import { obtenerEstadoApp, permisosDe, type EstadoApp, type PermisosUsuario } from './lib/retiros';
+import { hayInternet, cuantosPendientes, subirPendientes } from './lib/pendientes';
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
 import Retiros from './pantallas/Retiros';
@@ -36,6 +37,61 @@ export default function App() {
 
   // ---------- Modo TOTAL de Raúl (para probar todas las pantallas) ----------
   const [modoTotal, setModoTotal] = useState(() => leerModoTotal());
+
+  // ---------- Conexión y cosas guardadas en el celular ----------
+  const [enLinea, setEnLinea] = useState(() => hayInternet());
+  const [nPendientes, setNPendientes] = useState(() => cuantosPendientes());
+  const [subiendo, setSubiendo] = useState(false);
+  const [avisoPend, setAvisoPend] = useState<string | null>(null);
+
+  const refrescarPendientes = useCallback(() => setNPendientes(cuantosPendientes()), []);
+  // Para que no se suba dos veces si React vuelve a montar el efecto
+  const subiendoRef = useRef(false);
+  const subirTodo = useCallback(async () => {
+    if (subiendoRef.current) return;
+    if (!hayInternet()) return;
+    if (cuantosPendientes() === 0) return;
+    subiendoRef.current = true;
+    setSubiendo(true);
+    try {
+      const r = await subirPendientes();
+      refrescarPendientes();
+      if (r.subidos > 0) setAvisoPend(`Se subieron ${r.subidos} registro(s) que quedaron guardados en el celular.`);
+      if (r.fallaron > 0) setAvisoPend(`No se pudieron subir ${r.fallaron} registro(s). Se prueban de nuevo la próxima vez que entres.`);
+    } catch {
+      // silencio: se prueba la próxima
+    } finally {
+      subiendoRef.current = false;
+      setSubiendo(false);
+    }
+  }, [refrescarPendientes]);
+
+  // Al arrancar: si hay cosas guardadas en el celular y hay internet, se suben
+  useEffect(() => {
+    void subirTodo();
+  }, [subirTodo]);
+
+  // Avisar cuando se corta o vuelve la conexión
+  useEffect(() => {
+    const alCortarse = () => {
+      setEnLinea(false);
+      setAvisoPend('Se cortó la conexión. Lo que cargues se guarda en el celular y se sube cuando vuelva la señal.');
+    };
+    const alVolver = () => {
+      setEnLinea(true);
+      if (cuantosPendientes() > 0) {
+        void subirTodo();
+      } else {
+        setAvisoPend('Volvi la conexion.');
+      }
+    };
+    window.addEventListener('offline', alCortarse);
+    window.addEventListener('online', alVolver);
+    return () => {
+      window.removeEventListener('offline', alCortarse);
+      window.removeEventListener('online', alVolver);
+    };
+  }, [subirTodo]);
 
   // ---------- Estado de la app (cierre, modo) y permisos del usuario ----------
   const [estadoApp, setEstadoApp] = useState<EstadoApp | null>(null);
@@ -213,6 +269,7 @@ export default function App() {
             setAbrirOpciones(true);
           }}
           onUsuarioCambio={(u) => cambiarUsuario(u)}
+          avisarPendientes={() => refrescarPendientes()}
           trabado={!!estadoApp?.conteo_cerrado && !todoAbierto}
           ocultarBarraInferior={false}
           desplazadaAbajo={(modoRetiros || todoAbierto) && pestanas.length > 1}
@@ -226,6 +283,7 @@ export default function App() {
           forzarIngreso={todoAbierto}
           pestanaInicial={pantalla === 'ingresos' ? 'INGRESO' : 'RETIRO'}
           titulo={pantalla === 'ingresos' ? 'INGRESOS' : 'EGRESOS'}
+          avisarPendientes={() => refrescarPendientes()}
           onVolver={() => setPantalla('ver')}
           onAbrirOpciones={(u) => {
             cambiarUsuario(u);
@@ -263,6 +321,66 @@ export default function App() {
               {p.texto}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* ─── Cartel fijo: sin internet ─── */}
+      {!enLinea && (
+        <div
+          className="text-center"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 60,
+            background: '#B45309',
+            color: '#FFFFFF',
+            fontWeight: 800,
+            fontSize: '0.85rem',
+            padding: '0.5rem 0.9rem',
+          }}
+        >
+          SIN INTERNET · se guarda en el celular
+          {nPendientes > 0 ? ` (${nPendientes})` : ''}
+        </div>
+      )}
+
+      {/* ─── Cartel fijo: hay cosas sin subir ─── */}
+      {enLinea && nPendientes > 0 && !subiendo && (
+        <div
+          className="text-center"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 60,
+            background: 'var(--rojo)',
+            color: '#FFFFFF',
+            fontWeight: 800,
+            fontSize: '0.85rem',
+            padding: '0.5rem 0.9rem',
+          }}
+        >
+          HAY {nPendientes} REGISTRO(S) GUARDADO(S) EN EL CELULAR
+        </div>
+      )}
+
+      {/* ─── Aviso de pendientes ─── */}
+      {avisoPend && (
+        <div className="modal-fondo">
+          <div className="velo" onClick={() => setAvisoPend(null)} />
+          <div className="modal-caja" style={{ maxWidth: '24rem' }}>
+            <div className="modal-cuerpo">
+              <div className="flex flex-col gap-3 items-center text-center">
+                <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--texto)' }}>{avisoPend}</div>
+                <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={() => setAvisoPend(null)}>
+                  ENTENDIDO
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

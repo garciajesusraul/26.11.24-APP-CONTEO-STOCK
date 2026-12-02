@@ -141,6 +141,21 @@ Verificado en local (navegador): cartel "HAY 1" al escribir el código; retiro g
 
 **Estado de la base ahora:** modo CONTEO, conteo ABIERTO, movimientos borrados después de la prueba (stock real: 90915YZZD2 = 1). Backup de los registros previo a los cambios en `backup/backup-registros.json` y `.csv`.
 
+**Pruebas que FALTAN hacer (anotado el 01/12 para la próxima sesión):**
+- [ ] Devolución (VUELVE): comprobar que el stock SUBE.
+- [ ] Retirar un artículo que NO está en el conteo: se guarda igual y queda en rojo.
+- [ ] Carga masiva con un código repetido: suma y avisa.
+- [ ] Carga masiva con un código desconocido: pasa en rojo.
+- [ ] Carga masiva que falla (cantidad inválida): no se guarda NINGÚN renglón.
+- [ ] REABRIR CONTEO y volver a cerrar (se prueba con la clave 1123).
+- [ ] Botón BLOQUEAR APP: que solo entre Raúl.
+- [ ] Aviso del 07/12 si el conteo sigue abierto (no se pudo probar sin cambiar la fecha).
+- [ ] Cierre automático: cambiar la fecha a una pasada y comprobar que cierre al abrir.
+- [ ] Probar desde el celular (http://192.168.9.12:5173 con el dev server, o la app publicada).
+- [ ] Después de publicar, recargar la app en los celulares (a veces queda la versión vieja guardada).
+
+**Para probar en local:** `node scripts/probar-retiros.mjs activar` (deja la base en modo RETIROS con los permisos del 07/12 y el conteo cerrado) y al terminar `node scripts/probar-retiros.mjs restaurar` (vuelve todo como estaba).
+
 30/11/2026 · RAUL26 — Se agregó el cuadro de Descripción alternativa (fuente SpArticulos.xlsx) con botones clonar, se reordenaron los cuadros y DESCRIPCION pasó a ser obligatoria. El usuario ya creó la tabla `nombres_sp` en Supabase (SQL Editor, `filas = 0`) y se corrió `python importar-nombres-sp.py`: **11.334 nombres cargados** (de 15.005 filas; 3.671 se descartaron porque al normalizar el código se repetían). Verificado en el navegador: para `90915YZZD2` salen "FILTRO ACEITE" y "KIT FILTRO Y ACEITE 5W30 X 8LTS HILUX-SW4 2016-2025 ORIGINAL", y ambos botones clonar copian el texto a DESCRIPCION.
 
 30/11/2026 · RAUL26 — Cierre del día. Verificado en local a 390 px de celular y en la nube (`app-conteo-stock.garciajesusraul.workers.dev`). Último cambio: pantalla de exportar a Excel con el estilo nuevo y revisión final de clases CSS. La base quedó SIN registros (se borró el de prueba); al cargar uno nuevo desde CARGA, el circuito completo (foto → guardar → VER → editar/eliminar) quedó probado y funcionando. Hecho hoy: tamaño de la app con desplegable de 50% a 150% (arranca en 80%; todas las medidas pasaron a rem para que todo se escale junto); cuadro de la foto a la mitad del ancho de la tarjeta y del alto de la columna izquierda; el cuadro del código acepta el teclado del celular (abc123 sigue con el teclado propio); arreglado el bucle que dejaba "Cargando…" en VER cuando no hay registros. OJO: el usuario borró su registro de prueba, la base quedó SIN registros. Pendiente: que cargue registros nuevos desde el celu.

@@ -86,9 +86,7 @@ export function VentanaFiltros({ abierto, onCerrar, onElegir }: VentanaFiltrosPr
       <div className="tarjeta-c w-full flex flex-col overflow-hidden" style={{ maxWidth: '28rem', maxHeight: '88dvh' }}>
         {/* Cabecera */}
         <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--borde)' }}>
-          <div className="text-lg font-bold" style={{ color: 'var(--texto)' }}>
-            Filtros y otros
-          </div>
+          <div style={{ color: 'var(--texto)', fontWeight: 800, fontSize: '1.35rem' }}>Filtros y otros</div>
           <button
             type="button"
             onClick={onCerrar}
@@ -108,7 +106,7 @@ export function VentanaFiltros({ abierto, onCerrar, onElegir }: VentanaFiltrosPr
 
           {categorias.map((cat) => (
             <div key={cat.nombre}>
-              <div className="text-xs mb-1" style={{ fontWeight: 800, color: 'var(--rojo)', letterSpacing: '0.03em' }}>
+              <div className="text-sm mb-1" style={{ fontWeight: 800, color: 'var(--rojo)', letterSpacing: '0.03em' }}>
                 {cat.nombre}
               </div>
               <div className="flex flex-col gap-1">
@@ -120,16 +118,16 @@ export function VentanaFiltros({ abierto, onCerrar, onElegir }: VentanaFiltrosPr
                       type="button"
                       onClick={() => onElegir(f.etiqueta, f.codigo_key)}
                       className="btn-c w-full flex items-center justify-between gap-2"
-                      style={{ height: '2.9rem', padding: '0 0.85rem' }}
+                      style={{ minHeight: '3.8rem', padding: '0.5rem 0.85rem' }}
                     >
-                      <span className="truncate" style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700, fontSize: '0.95rem' }}>
+                      <span className="truncate" style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 800, fontSize: '1.55rem' }}>
                         {f.etiqueta}
                       </span>
                       <span
                         className="flex-shrink-0"
                         style={{
                           fontWeight: 800,
-                          fontSize: '0.9rem',
+                          fontSize: '1.35rem',
                           color: hay < 0 ? 'var(--rojo)' : 'var(--texto-medio)',
                         }}
                       >

@@ -23,6 +23,8 @@ export interface PanelOpcionesProps {
   onCambioModoTotal?: (v: boolean) => void;
   /** Cerrar la sesión: la próxima vez se pide usuario y contraseña de nuevo. */
   onCerrarSesion?: () => void;
+  /** Abrir la pantalla de HACER STOCK desde las opciones de Raúl. */
+  onAbrirHacerStock?: () => void;
 }
 
 export function PanelOpciones({
@@ -41,6 +43,7 @@ export function PanelOpciones({
   modoTotal = false,
   onCambioModoTotal,
   onCerrarSesion,
+  onAbrirHacerStock,
 }: PanelOpcionesProps) {
   const [claveActual, setClaveActual] = useState('');
   const [claveNueva, setClaveNueva] = useState('');
@@ -280,7 +283,16 @@ export function PanelOpciones({
           )}
 
           {/* ═══ Todo lo de Raúl: cierre, permisos, favoritos ═══ */}
-          {esAdmin && <PanelAdmin estadoApp={estadoApp} onCambioEstado={onCambioEstado ?? (() => {})} />}
+          {esAdmin && (
+            <PanelAdmin
+              estadoApp={estadoApp}
+              onCambioEstado={onCambioEstado ?? (() => {})}
+              onIrACarga={() => {
+                onCerrar();
+                onAbrirHacerStock?.();
+              }}
+            />
+          )}
 
           <button type="button" className="btn-c w-full" style={{ height: '3.2rem' }} onClick={onCerrar}>
             VOLVER

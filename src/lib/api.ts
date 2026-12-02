@@ -67,6 +67,33 @@ export async function buscarDescripcionAlternativa(codigo: string): Promise<stri
   }
 }
 
+/**
+ * Nombre alternativo de los artículos TOYAKO (tabla toyako).
+ * Son los códigos que terminan con cosas como .T, -TO, -CWK, .TH, etc.
+ * Se busca el código tal cual se escribe, porque el Excel ya trae la terminación.
+ */
+export async function buscarToyako(codigo: string): Promise<string | null> {
+  const key = (txt: string) =>
+    (txt ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 30)
+      .replace(/ /g, '');
+  const k = key(codigo);
+  if (!k) return null;
+  try {
+    const { data, error } = await supabase.from('toyako').select('nombre').eq('codigo_key', k).limit(1);
+    if (error) return null;
+    return data?.[0]?.nombre ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Sustituciones ----------
 export async function tieneSustitucion(codigo: string) {
   const key = (txt: string) =>

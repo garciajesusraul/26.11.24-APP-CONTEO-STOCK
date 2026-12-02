@@ -10,7 +10,7 @@ import { PantallaBloqueo } from './comp/PantallaBloqueo';
 import { estaDesbloqueado } from './lib/seguridad';
 import { IconoExcel, IconoWhatsapp } from './comp/Iconos';
 
-type Pantalla = 'carga' | 'ver' | 'retiros';
+type Pantalla = 'carga' | 'ver' | 'retiros' | 'ingresos' | 'egresos';
 
 const SIN_TILDES = (t: string) =>
   (t ?? '')
@@ -76,7 +76,7 @@ export default function App() {
     if (pantallaFijada || !estadoApp || !permisos) return;
     if (!permisos.entra) return;
     if ((estadoApp.modo === 'RETIROS' || todoAbierto) && (permisos.retira || todoAbierto)) {
-      setPantalla('retiros');
+      setPantalla('egresos');
     } else if (estadoApp.conteo_cerrado) {
       // Entre el cierre y el 07/12 la app abre en VER
       setPantalla('ver');
@@ -158,9 +158,10 @@ export default function App() {
     if (!estadoApp || !permisos) return [];
     if (estadoApp.modo !== 'RETIROS' && !todoAbierto) return [];
     const lista: Array<{ id: Pantalla; texto: string }> = [];
-    if (permisos.retira || todoAbierto) lista.push({ id: 'retiros', texto: esRaul ? 'RETIROS-INGRESOS' : 'RETIROS' });
+    // INGRESOS (compras) es solo de Raúl
+    if (esRaul || todoAbierto) lista.push({ id: 'ingresos', texto: 'INGRESOS' });
+    if (permisos.retira || todoAbierto) lista.push({ id: 'egresos', texto: 'EGRESOS' });
     lista.push({ id: 'ver', texto: 'VER' });
-    if (permisos.carga_conteo || todoAbierto) lista.push({ id: 'carga', texto: esRaul ? 'HACER STOCK' : 'CARGA' });
     return lista;
   }, [estadoApp, permisos, esRaul, todoAbierto]);
 
@@ -217,11 +218,14 @@ export default function App() {
           desplazadaAbajo={(modoRetiros || todoAbierto) && pestanas.length > 1}
           soloLectura={soloLectura && !todoAbierto}
         />
-      ) : pantalla === 'retiros' && (permisos?.retira || todoAbierto) ? (
+      ) : (pantalla === 'retiros' || pantalla === 'egresos' || pantalla === 'ingresos') && (permisos?.retira || todoAbierto) ? (
         <Retiros
+          key={pantalla}
           usuario={usuarioActual}
           esAdmin={esRaul}
           forzarIngreso={todoAbierto}
+          pestanaInicial={pantalla === 'ingresos' ? 'INGRESO' : 'RETIRO'}
+          titulo={pantalla === 'ingresos' ? 'INGRESOS' : 'EGRESOS'}
           onVolver={() => setPantalla('ver')}
           onAbrirOpciones={(u) => {
             cambiarUsuario(u);
@@ -292,6 +296,7 @@ export default function App() {
           usuarioActual={usuarioActual}
           modoTotal={modoTotal}
           onCerrarSesion={() => setBloqueado(true)}
+          onAbrirHacerStock={() => setPantalla('carga')}
           onCambioModoTotal={(v) => {
             setModoTotal(v);
             guardarModoTotal(v);

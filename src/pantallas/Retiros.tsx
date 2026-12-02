@@ -36,6 +36,10 @@ export interface RetirosProps {
   esAdmin: boolean;
   /** MODO TOTAL de Raúl: muestra la pestaña INGRESO aunque no sea administrador. */
   forzarIngreso?: boolean;
+  /** Con qué pestaña arranca la pantalla (INGRESOS o EGRESOS). */
+  pestanaInicial?: 'RETIRO' | 'INGRESO';
+  /** Título de la barra de arriba. */
+  titulo?: string;
   onVolver: () => void;
   onAbrirOpciones?: (usuario?: string) => void;
 }
@@ -47,11 +51,20 @@ const SIN_TILDES = (t: string) =>
     .toLowerCase()
     .trim();
 
-export default function Retiros({ usuario, esAdmin, forzarIngreso = false, onVolver, onAbrirOpciones }: RetirosProps) {
+export default function Retiros({
+  usuario,
+  esAdmin,
+  forzarIngreso = false,
+  pestanaInicial = 'RETIRO',
+  titulo,
+  onVolver,
+  onAbrirOpciones,
+}: RetirosProps) {
   // En MODO TOTAL de Raúl también se ve la pestaña de INGRESO
   const verIngreso = esAdmin || forzarIngreso;
-  // ---------- Pestañas ----------
-  const [pestana, setPestana] = useState<'RETIRO' | 'INGRESO'>('RETIRO');
+  // Arranca en la pestaña que tocase (INGRESOS o EGRESOS)
+  const [pestana, setPestana] = useState<'RETIRO' | 'INGRESO'>(verIngreso ? pestanaInicial : 'RETIRO');
+  const tituloPantalla = titulo ?? (verIngreso ? 'RETIROS-INGRESOS' : 'RETIROS');
 
   // ---------- Formulario de retiro ----------
   const [tipo, setTipo] = useState<TipoMovimiento>('SALIDA');
@@ -446,7 +459,7 @@ export default function Retiros({ usuario, esAdmin, forzarIngreso = false, onVol
           <span className="logo">
             <img src="/logo-toyota.png" alt="Toyota" />
           </span>
-          <span className="titulo">{verIngreso ? 'RETIROS-INGRESOS' : 'RETIROS'}</span>
+          <span className="titulo">{tituloPantalla}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="chip-c">
@@ -463,43 +476,6 @@ export default function Retiros({ usuario, esAdmin, forzarIngreso = false, onVol
         </div>
       </header>
 
-      {/* ─── Pestañas ─── */}
-      <div className="mx-auto px-3 pt-3" style={{ maxWidth: ANCHO_PANTALLA }}>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setPestana('RETIRO')}
-            className="btn-c flex-1"
-            style={{
-              height: '3rem',
-              fontSize: '0.95rem',
-              fontWeight: 800,
-              background: pestana === 'RETIRO' ? 'var(--rojo)' : 'var(--tarjeta-suave)',
-              color: pestana === 'RETIRO' ? '#FFFFFF' : 'var(--texto)',
-              borderColor: pestana === 'RETIRO' ? 'var(--rojo)' : 'var(--borde)',
-            }}
-          >
-            RETIRO
-          </button>
-          {esAdmin && (
-            <button
-              type="button"
-              onClick={() => setPestana('INGRESO')}
-              className="btn-c flex-1"
-              style={{
-                height: '3rem',
-                fontSize: '0.95rem',
-                fontWeight: 800,
-                background: pestana === 'INGRESO' ? 'var(--rojo)' : 'var(--tarjeta-suave)',
-                color: pestana === 'INGRESO' ? '#FFFFFF' : 'var(--texto)',
-                borderColor: pestana === 'INGRESO' ? 'var(--rojo)' : 'var(--borde)',
-              }}
-            >
-              INGRESO
-            </button>
-          )}
-        </div>
-      </div>
 
       <main className="mx-auto px-3 py-3 flex flex-col gap-3" style={{ maxWidth: ANCHO_PANTALLA }}>
         {error && (
@@ -514,29 +490,28 @@ export default function Retiros({ usuario, esAdmin, forzarIngreso = false, onVol
         {/* ═══════════ PESTAÑA RETIRO ═══════════ */}
         {pestana === 'RETIRO' && (
           <>
-            {/* Botón grande SALE / VUELVE */}
-            <div className="flex gap-2">
-              {(['SALIDA', 'DEVOLUCION'] as TipoMovimiento[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTipo(t)}
-                  className="btn-c flex-1"
-                  style={{
-                    height: '3.4rem',
-                    fontSize: '1.05rem',
-                    fontWeight: 800,
-                    background: tipo === t ? 'var(--rojo)' : 'var(--tarjeta-suave)',
-                    color: tipo === t ? '#FFFFFF' : 'var(--texto)',
-                    borderColor: tipo === t ? 'var(--rojo)' : 'var(--borde)',
-                  }}
-                >
-                  {t === 'SALIDA' ? 'SALE' : 'VUELVE'}
-                </button>
+            {/* SALE / VUELVE: los dos en la misma línea, se elige con un tilde */}
+            <div
+              className="flex items-center gap-4 p-2 rounded-xl"
+              style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}
+            >
+              {([
+                { valor: 'SALIDA' as TipoMovimiento, texto: 'SALE (sacar)' },
+                { valor: 'DEVOLUCION' as TipoMovimiento, texto: 'VUELVE (devolver)' },
+              ]).map((o) => (
+                <label key={o.valor} className="flex items-center gap-2" style={{ cursor: 'pointer', fontWeight: 800 }}>
+                  <input
+                    type="checkbox"
+                    checked={tipo === o.valor}
+                    onChange={() => setTipo(o.valor)}
+                    style={{ width: '1.4rem', height: '1.4rem', cursor: 'pointer' }}
+                  />
+                  <span style={{ fontSize: '1.05rem', color: tipo === o.valor ? 'var(--rojo)' : 'var(--texto)' }}>{o.texto}</span>
+                </label>
               ))}
             </div>
 
-            <button type="button" className="btn-c w-full" style={{ height: '3rem', fontSize: '0.95rem' }} onClick={() => setFiltrosAbierto(true)}>
+            <button type="button" className="btn-c w-full" style={{ height: '3rem', fontSize: '1.05rem', fontWeight: 800 }} onClick={() => setFiltrosAbierto(true)}>
               FILTROS Y OTROS
             </button>
 

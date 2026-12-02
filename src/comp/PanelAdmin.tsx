@@ -35,10 +35,12 @@ const FILAS = [
 export interface PanelAdminProps {
   estadoApp: EstadoApp | null;
   onCambioEstado: () => void;
+  /** Abrir la pantalla de HACER STOCK (queda escondida acá, al final). */
+  onIrACarga?: () => void;
 }
 
 /** Todo lo que solo puede tocar Raúl: cierre, permisos, favoritos y quién retira. */
-export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
+export function PanelAdmin({ estadoApp, onCambioEstado, onIrACarga }: PanelAdminProps) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -546,7 +548,7 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
                         {f.etiqueta}
                       </span>
                       <span className="text-xs texto-sec flex-shrink-0" style={{ fontWeight: 700, color: enConteo ? 'var(--texto-medio)' : 'var(--rojo)' }}>
-                        {enConteo ? `OK · hay ${hay}` : 'NO ESTÁ EN EL CONTEO'}
+                        {enConteo ? `✔️ Stock ${hay} unid.` : 'NO ESTÁ EN EL CONTEO'}
                       </span>
                       <button
                         type="button"
@@ -597,6 +599,19 @@ export function PanelAdmin({ estadoApp, onCambioEstado }: PanelAdminProps) {
           )}
         </div>
       </div>
+
+      {/* ═══ Hacer stock: queda escondido acá, bien abajo ═══ */}
+      {onIrACarga && (
+        <div className="tarjeta-c p-3">
+          <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--texto)' }}>Hacer stock</span>
+          <p className="text-sm mt-1 mb-2 texto-medio">
+            La pantalla de carga del conteo. Después del 07/12 casi no se usa, por eso quedó acá y no en la barra de abajo.
+          </p>
+          <button type="button" className="btn-c w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={onIrACarga}>
+            ABRIR HACER STOCK
+          </button>
+        </div>
+      )}
 
       {/* ═══ Quién retira ═══ */}
       <div className="tarjeta-c p-3">

@@ -5,6 +5,7 @@ import {
   agregarUsuario,
   buscarDescripcion,
   buscarDescripcionAlternativa,
+  buscarToyako,
   tieneSustitucion,
   buscarDuplicado,
   buscarMismoLugar,
@@ -87,6 +88,7 @@ export default function Carga({
   // ---------- Artículo ----------
   const [codigo, setCodigo] = useState('');
   const [descripcionAuto, setDescripcionAuto] = useState<string | null>(null);
+  const [descripcionToyako, setDescripcionToyako] = useState<string | null>(null);
   const [descripcionAlternativa, setDescripcionAlternativa] = useState<string | null>(null);
   const [descripcionManual, setDescripcionManual] = useState('');
   const [buscandoDescripcion, setBuscandoDescripcion] = useState(false);
@@ -267,18 +269,21 @@ const confirmarCodigo = useCallback(
     if (!key) {
       setDescripcionAuto(null);
       setDescripcionAlternativa(null);
+      setDescripcionToyako(null);
       setTieneSust(false);
       return;
     }
     setBuscandoDescripcion(true);
     try {
-      const [desc, alt, sust] = await Promise.all([
+      const [desc, alt, sust, toy] = await Promise.all([
         buscarDescripcion(texto),
         buscarDescripcionAlternativa(texto),
         tieneSustitucion(texto),
+        buscarToyako(texto),
       ]);
       setDescripcionAuto(desc);
       setDescripcionAlternativa(alt);
+      setDescripcionToyako(toy);
       setTieneSust(sust);
     } finally {
       setBuscandoDescripcion(false);
@@ -914,6 +919,36 @@ useEffect(() => {
                 <IconoClonar size={17} />
               </button>
             </div>
+            {/* ---- Tercer cuadro: nombre alternativo TOYAKO ---- */}
+            {descripcionToyako && (
+              <div className="mt-2">
+                <label className="block text-sm font-medium texto-sec mb-1">Nombre alternativo (TOYAKO)</label>
+                <div
+                  className="w-full rounded-xl flex items-center gap-2 px-3"
+                  style={{
+                    minHeight: '3.4rem',
+                    background: 'var(--tarjeta-suave)',
+                    border: '1px solid var(--borde)',
+                  }}
+                >
+                  <span
+                    className="flex-1 min-w-0 truncate"
+                    style={{ color: 'var(--texto)', fontWeight: 700, fontSize: '0.98rem' }}
+                  >
+                    {descripcionToyako}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-c flex-shrink-0"
+                    style={{ width: '2.4rem', height: '2.4rem', borderRadius: '0.7rem' }}
+                    title="Clonar en DESCRIPCION"
+                    onClick={() => setDescripcionManual(descripcionToyako ?? '')}
+                  >
+                    <IconoClonar size={17} />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </main>

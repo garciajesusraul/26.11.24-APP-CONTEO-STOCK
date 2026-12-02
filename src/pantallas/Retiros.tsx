@@ -6,8 +6,6 @@ import {
   listarPersonas,
   agregarPersona,
   stockCodigo,
-  buscarArticulos,
-  cargaMasiva,
   type Movimiento,
   type PersonaRetira,
   type StockCodigo,
@@ -26,10 +24,18 @@ import {
   IconoTeclado,
   IconoGuardar,
   IconoClonar,
-  IconoLupa,
 } from '../comp/Iconos';
 
 const ANCHO_PANTALLA = '28.125rem';
+const ALTO = '2.9rem';
+
+export interface Renglon {
+  clave: string;
+  codigo: string;
+  descAuto: string | null;
+  descManual: string;
+  cantidad: number;
+}
 
 export interface RetirosProps {
   usuario: string;
@@ -60,10 +66,10 @@ export default function Retiros({
   onVolver,
   onAbrirOpciones,
 }: RetirosProps) {
-  // En MODO TOTAL de Raúl también se ve la pestaña de INGRESO
+  // En MODO TOTAL de Raúl también se ve la pantalla de INGRESO
   const verIngreso = esAdmin || forzarIngreso;
-  // Arranca en la pestaña que tocase (INGRESOS o EGRESOS)
-  const [pestana, setPestana] = useState<'RETIRO' | 'INGRESO'>(verIngreso ? pestanaInicial : 'RETIRO');
+  // Arranca en la pantalla que se tocó (INGRESOS o EGRESOS)
+  const [pestana] = useState<'RETIRO' | 'INGRESO'>(verIngreso ? pestanaInicial : 'RETIRO');
   const tituloPantalla = titulo ?? (verIngreso ? 'RETIROS-INGRESOS' : 'RETIROS');
 
   // ---------- Formulario de retiro ----------
@@ -74,6 +80,9 @@ export default function Retiros({
   const [descManual, setDescManual] = useState('');
   const [quienRetira, setQuienRetira] = useState(usuario);
   const [personas, setPersonas] = useState<PersonaRetira[]>([]);
+
+  // ---------- Lista de artículos a cargar ----------
+  const [renglones, setRenglones] = useState<Renglon[]>([]);
 
   // ---------- Stock y búsqueda ----------
   const [stock, setStock] = useState<StockCodigo | null>(null);
@@ -89,7 +98,6 @@ export default function Retiros({
 
   // ---------- Avisos ----------
   const [error, setError] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState<ResultadoMovimiento | null>(null);
   const [confirmar, setConfirmar] = useState<ResultadoMovimiento | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -103,8 +111,6 @@ export default function Retiros({
   >([]);
   const [analizando, setAnalizando] = useState(false);
   const [mensajeMasivo, setMensajeMasivo] = useState<string | null>(null);
-
-  // ---------- Buscador de a uno (INGRESO) ----------
   const [textoBusca, setTextoBusca] = useState('');
   const [sugerencias, setSugerencias] = useState<Array<{ codigo: string; codigo_key: string; descripcion: string | null }>>([]);
   const [buscandoArticulos, setBuscandoArticulos] = useState(false);
@@ -186,7 +192,8 @@ export default function Retiros({
     setBuscandoArticulos(true);
     if (debounceBusca.current) clearTimeout(debounceBusca.current);
     debounceBusca.current = setTimeout(() => {
-      buscarArticulos(textoBusca)
+      import('../lib/retiros')
+        .then((m) => m.buscarArticulos(textoBusca))
         .then(setSugerencias)
         .catch(() => setSugerencias([]))
         .finally(() => setBuscandoArticulos(false));
@@ -196,55 +203,84 @@ export default function Retiros({
     };
   }, [textoBusca, pestana]);
 
-  // ---------- Guardar retiro ----------
-  const armarMovimiento = async (): Promise<ResultadoMovimiento | null> => {
+  // ---------- Agregar a la lista ----------
+  const agregarALaLista = () => {
     if (!claveCodigo(codigo)) {
       alert('Falta el código del artículo');
-      return null;
+      return;
     }
-    if (!descManual.trim()) {
-      alert('Falta la descripción manual');
-      return null;
-    }
-    const res = await guardarMovimiento({
-      tipo,
-      codigo,
-      cantidad,
-      descripcion_auto: descAuto,
-      descripcion_manual: descManual.trim(),
-      quien_retira: tipo === 'INGRESO' ? null : quienRetira,
-      usuario,
-    });
-    return res;
-  };
-
-  const manejarGuardar = async () => {
-    setError(null);
-    setGuardando(true);
-    try {
-      const res = await armarMovimiento();
-      if (!res) {
-        setGuardando(false);
-        return;
-      }
-      // Cartel de confirmación: "FILTRO ACEITE — saca 2 — quedan 5"
-      setConfirmar(res);
-      setGuardado(res);
-      limpiarFormulario();
-      void cargarMovimientos();
-    } catch (e: any) {
-      setError(e?.message || 'No se pudo guardar. Revisá el internet.');
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const limpiarFormulario = () => {
+    setRenglones((prev) => [
+      ...prev,
+      {
+        clave: `${codigo}-${prev.length}-${Date.now()}`,
+        codigo: codigo.trim(),
+        descAuto: descAuto,
+        descManual: descManual.trim() || descAuto || codigo.trim(),
+        cantidad,
+      },
+    ]);
+    // Limpia el formulario para el siguiente
     setCodigo('');
     setCantidad(1);
     setDescAuto(null);
     setDescManual('');
     setStock(null);
+  };
+
+  const cambiarCantidadRenglon = (clave: string, delta: number) =>
+    setRenglones((prev) => prev.map((r) => (r.clave === clave ? { ...r, cantidad: Math.max(1, r.cantidad + delta) } : r)));
+
+  const ponerCantidadRenglon = (clave: string, valor: number) =>
+    setRenglones((prev) => prev.map((r) => (r.clave === clave ? { ...r, cantidad: Math.max(1, valor) } : r)));
+
+  const quitarRenglon = (clave: string) => setRenglones((prev) => prev.filter((r) => r.clave !== clave));
+
+  // ---------- Guardar todo ----------
+  const guardarTodo = async () => {
+    if (renglones.length === 0) return;
+    setGuardando(true);
+    setError(null);
+    let ok = 0;
+    let fallo = '';
+    try {
+      for (const r of renglones) {
+        try {
+          const res = await guardarMovimiento({
+            tipo,
+            codigo: r.codigo,
+            cantidad: r.cantidad,
+            descripcion_auto: r.descAuto,
+            descripcion_manual: r.descManual,
+            quien_retira: tipo === 'INGRESO' ? null : quienRetira,
+            usuario,
+          });
+          ok++;
+          if (res.negativo) fallo = `Ojo: ${res.codigo} quedó con stock negativo.`;
+        } catch (e: any) {
+          fallo = `No se pudo cargar ${r.codigo}.`;
+          break;
+        }
+      }
+      if (ok > 0) {
+        setConfirmar({
+          id: 'varios',
+          tipo,
+          codigo: `${ok} artículo(s)`,
+          cantidad: ok,
+          stock_antes: 0,
+          stock_despues: 0,
+          negativo: false,
+          quien_retira: quienRetira,
+          descripcion_auto: null,
+          descripcion_manual: `Se cargaron ${ok} movimiento(s)`,
+        });
+        setRenglones([]);
+        await cargarMovimientos();
+      }
+      if (fallo) setError(fallo);
+    } finally {
+      setGuardando(false);
+    }
   };
 
   // ---------- Anular ----------
@@ -257,20 +293,24 @@ export default function Retiros({
     if (!window.confirm(`¿Anular este movimiento? El stock se corrige y queda tachado en la lista.`)) return;
     try {
       await anularMovimiento(m.id, usuario);
-      void cargarMovimientos();
+      await cargarMovimientos();
     } catch (e: any) {
       alert(e?.message || 'No se pudo anular');
     }
   };
 
   // ---------- Desde FILTROS Y OTROS ----------
-  const elegirFavorito = (etiqueta: string, codigoKey: string) => {
-    setFiltrosAbierto(false);
-    setPestana('RETIRO');
-    setTipo('SALIDA');
-    // Se muestra como se ve en la lista (con guion), pero se busca sin guion
-    setCodigo(etiqueta);
-    void confirmarCodigo(etiqueta);
+  const agregarVarios = (elegidos: Array<{ etiqueta: string; codigo_key: string }>) => {
+    setRenglones((prev) => [
+      ...prev,
+      ...elegidos.map((e) => ({
+        clave: `${e.codigo_key}-${prev.length}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        codigo: e.etiqueta,
+        descAuto: null,
+        descManual: e.etiqueta,
+        cantidad: 1,
+      })),
+    ]);
   };
 
   // ---------- Carga masiva ----------
@@ -294,7 +334,6 @@ export default function Retiros({
     try {
       const filas: typeof preview = [];
       for (const linea of lineas) {
-        // La primera palabra es la cantidad, la segunda es el código, el resto se ignora
         const partes = linea.split(/[\t ]+/).filter((p) => p.length > 0);
         const cant = Number(partes[0]);
         const cod = partes[1] ?? '';
@@ -325,9 +364,7 @@ export default function Retiros({
         });
       }
       setPreview(filas);
-      if (filas.some((f) => f.raro)) {
-        setMensajeMasivo('Algunos renglones están en rojo. Revisalos antes de confirmar.');
-      }
+      if (filas.some((f) => f.raro)) setMensajeMasivo('Algunos renglones están en rojo. Revisalos antes de confirmar.');
     } finally {
       setAnalizando(false);
     }
@@ -339,13 +376,11 @@ export default function Retiros({
       setMensajeMasivo('No hay ningún renglón válido para cargar');
       return;
     }
-    // Código repetido: se suma
     const juntados = new Map<string, number>();
-    for (const e of elegidos) {
-      juntados.set(e.codigo, (juntados.get(e.codigo) ?? 0) + e.cantidad);
-    }
+    for (const e of elegidos) juntados.set(e.codigo, (juntados.get(e.codigo) ?? 0) + e.cantidad);
     const repetidos = elegidos.length - juntados.size;
     try {
+      const { cargaMasiva } = await import('../lib/retiros');
       await cargaMasiva(
         [...juntados.entries()].map(([codigo, cantidad]) => ({ codigo, cantidad })),
         usuario,
@@ -356,7 +391,7 @@ export default function Retiros({
       );
       setPreview([]);
       setTextoPegado('');
-      void cargarMovimientos();
+      await cargarMovimientos();
     } catch (e: any) {
       const msg = e?.message || '';
       if (msg.includes('CANTIDAD_INVALIDA') || msg.includes('CODIGO_INVALIDO')) {
@@ -378,7 +413,6 @@ export default function Retiros({
     }
   };
 
-  // ---------- Ingreso de a uno ----------
   const elegirArticulo = async (cod: string, desc: string | null) => {
     setArticuloElegido({ codigo: cod, descripcion: desc });
     setSugerencias([]);
@@ -388,7 +422,7 @@ export default function Retiros({
   const guardarIngresoUno = async () => {
     if (!articuloElegido) return;
     try {
-      const res = await guardarMovimiento({
+      await guardarMovimiento({
         tipo: 'INGRESO',
         codigo: articuloElegido.codigo,
         cantidad: cantidadIngreso,
@@ -396,10 +430,21 @@ export default function Retiros({
         descripcion_manual: articuloElegido.descripcion || articuloElegido.codigo,
         usuario,
       });
-      setConfirmar(res);
+      setConfirmar({
+        id: 'uno',
+        tipo: 'INGRESO',
+        codigo: articuloElegido.codigo,
+        cantidad: cantidadIngreso,
+        stock_antes: 0,
+        stock_despues: 0,
+        negativo: false,
+        quien_retira: null,
+        descripcion_auto: articuloElegido.descripcion,
+        descripcion_manual: articuloElegido.descripcion,
+      });
       setArticuloElegido(null);
       setCantidadIngreso(1);
-      void cargarMovimientos();
+      await cargarMovimientos();
     } catch (e: any) {
       setMensajeMasivo(e?.message || 'No se pudo guardar el ingreso');
     }
@@ -476,8 +521,7 @@ export default function Retiros({
         </div>
       </header>
 
-
-      <main className="mx-auto px-3 py-3 flex flex-col gap-3" style={{ maxWidth: ANCHO_PANTALLA }}>
+      <main className="mx-auto px-3 py-2 flex flex-col gap-2" style={{ maxWidth: ANCHO_PANTALLA }}>
         {error && (
           <div
             className="p-2 rounded-xl text-sm"
@@ -487,10 +531,10 @@ export default function Retiros({
           </div>
         )}
 
-        {/* ═══════════ PESTAÑA RETIRO ═══════════ */}
+        {/* ═══════════ PANTALLA DE EGRESOS (retiros y devoluciones) ═══════════ */}
         {pestana === 'RETIRO' && (
           <>
-            {/* SALE / VUELVE: los dos en la misma línea, se elige con un tilde */}
+            {/* SALE / VUELVE con tildes */}
             <div
               className="flex items-center gap-4 p-2 rounded-xl"
               style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}
@@ -504,38 +548,44 @@ export default function Retiros({
                     type="checkbox"
                     checked={tipo === o.valor}
                     onChange={() => setTipo(o.valor)}
-                    style={{ width: '1.4rem', height: '1.4rem', cursor: 'pointer' }}
+                    style={{ width: '1.3rem', height: '1.3rem', cursor: 'pointer' }}
                   />
-                  <span style={{ fontSize: '1.05rem', color: tipo === o.valor ? 'var(--rojo)' : 'var(--texto)' }}>{o.texto}</span>
+                  <span style={{ fontSize: '0.98rem', color: tipo === o.valor ? 'var(--rojo)' : 'var(--texto)' }}>{o.texto}</span>
                 </label>
               ))}
             </div>
 
-            <button type="button" className="btn-c w-full" style={{ height: '3rem', fontSize: '1.05rem', fontWeight: 800 }} onClick={() => setFiltrosAbierto(true)}>
-              FILTROS Y OTROS
+            <button
+              type="button"
+              className="btn-c w-full"
+              style={{ height: ALTO, fontSize: '1.05rem', fontWeight: 800 }}
+              onClick={() => setFiltrosAbierto(true)}
+            >
+              FILTROS Y OTROS {renglones.length > 0 ? `(${renglones.length})` : ''}
             </button>
 
-            <div className="tarjeta-c p-3 flex flex-col gap-3">
-              {/* Artículo */}
+            {/* ─── Cargar un artículo ─── */}
+            <div className="tarjeta-c p-2 flex flex-col gap-2">
               <div>
-                <label className="block text-sm font-medium texto-sec mb-1">Artículo</label>
+                <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>
+                  Artículo
+                </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={codigo}
                     onChange={(e) => setCodigo(e.target.value.replace(/[^A-Za-zÑñ0-9 -]/g, '').toUpperCase())}
                     onBlur={() => void confirmarCodigo()}
-                    placeholder="Código del artículo"
-                     autoCapitalize="characters"
+                    placeholder="Código"
+                    autoCapitalize="characters"
                     className="campo-c flex-1"
-                     style={{ height: '3.4rem', fontSize: '1.05rem', textTransform: 'uppercase' }}
+                    style={{ height: ALTO, fontSize: '1rem', textTransform: 'uppercase' }}
                   />
                   <button
                     type="button"
                     className="btn-c flex-shrink-0"
-                    style={{ height: '3.4rem', padding: '0 0.9rem', gap: '0.4rem' }}
+                    style={{ height: ALTO, padding: '0 0.8rem', gap: '0.35rem', fontSize: '0.85rem' }}
                     onClick={() => setTecladoAbierto(true)}
-                    title="Teclado"
                   >
                     <IconoTeclado size={19} />
                     abc123
@@ -546,24 +596,17 @@ export default function Retiros({
                 {/* Cartel HAY X */}
                 {stock && claveCodigo(codigo) && (
                   <div
-                    className="mt-2 p-2 rounded-xl flex items-center justify-between"
+                    className="mt-1 p-2 rounded-xl flex items-center justify-between gap-2"
                     style={{
                       background: stock.stock_actual < 0 ? 'var(--rojo-suave)' : 'var(--tarjeta-suave)',
                       border: `1px solid ${stock.stock_actual < 0 ? 'var(--rojo)' : 'var(--borde)'}`,
                     }}
                   >
-                    <span className="text-sm" style={{ fontWeight: 700, color: 'var(--texto)' }}>
-                      {stock.descripcion ?? '(sin descripción en el catálogo)'}
+                    <span className="text-xs truncate" style={{ fontWeight: 700 }}>
+                      {stock.descripcion ?? '(sin descripción)'}
                     </span>
-                    <span
-                      className="font-mono"
-                      style={{
-                        fontWeight: 800,
-                        fontSize: '1.3rem',
-                        color: stock.stock_actual < 0 ? 'var(--rojo)' : 'var(--texto)',
-                      }}
-                    >
-                      {stock.stock_actual < 0 ? `HAY ${stock.stock_actual}` : `HAY ${stock.stock_actual}`}
+                    <span style={{ fontWeight: 800, fontSize: '1.1rem', color: stock.stock_actual < 0 ? 'var(--rojo)' : 'var(--texto)' }}>
+                      HAY {stock.stock_actual}
                     </span>
                   </div>
                 )}
@@ -571,20 +614,17 @@ export default function Retiros({
 
               {/* Cantidad */}
               <div>
-                <label className="block text-sm font-medium texto-sec mb-1">Cantidad</label>
+                <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>
+                  Cantidad
+                </label>
                 <div className="flex items-center gap-2">
-                  <button type="button" className="btn-c" style={{ width: '3rem', height: '3.4rem', fontSize: '1.3rem' }} onClick={() => setCantidad((c) => Math.max(1, c - 1))}>
+                  <button type="button" className="btn-c" style={{ width: '2.6rem', height: ALTO, fontSize: '1.2rem' }} onClick={() => setCantidad((c) => Math.max(1, c - 1))}>
                     −
                   </button>
-                  <button
-                    type="button"
-                    className="campo-c flex-1"
-                    style={{ height: '3.4rem', fontSize: '1.4rem', fontWeight: 800, textAlign: 'center' }}
-                    onClick={() => setGrillaAbierta(true)}
-                  >
+                  <button type="button" className="campo-c flex-1" style={{ height: ALTO, fontSize: '1.2rem', fontWeight: 800, textAlign: 'center' }} onClick={() => setGrillaAbierta(true)}>
                     {cantidad}
                   </button>
-                  <button type="button" className="btn-c" style={{ width: '3rem', height: '3.4rem', fontSize: '1.3rem' }} onClick={() => setCantidad((c) => c + 1)}>
+                  <button type="button" className="btn-c" style={{ width: '2.6rem', height: ALTO, fontSize: '1.2rem' }} onClick={() => setCantidad((c) => c + 1)}>
                     +
                   </button>
                 </div>
@@ -592,71 +632,124 @@ export default function Retiros({
 
               {/* Descripción automática + clonar */}
               <div>
-                <label className="block text-sm font-medium texto-sec mb-1">Descripción automática (SpArticulos)</label>
+                <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>
+                  Descripción automática
+                </label>
                 <div className="flex gap-2 items-center">
-                  <div
-                    className="campo-c flex-1 flex items-center"
-                    style={{ height: '3.4rem', fontWeight: 700, background: 'var(--tarjeta-suave)', overflow: 'hidden' }}
-                  >
-                    <span className="truncate">{descAuto ?? '—'}</span>
+                  <div className="campo-c flex-1 flex items-center px-3 truncate" style={{ height: ALTO, fontWeight: 700, background: 'var(--tarjeta-suave)' }}>
+                    <span className="truncate text-sm">{descAuto ?? '—'}</span>
                   </div>
                   <button
                     type="button"
                     className="btn-c flex-shrink-0"
-                    style={{ height: '3.4rem', padding: '0 0.8rem' }}
+                    style={{ width: '2.6rem', height: ALTO, padding: 0 }}
                     onClick={() => descAuto && setDescManual(descAuto)}
                     disabled={!descAuto}
                     title="Copiar a descripción manual"
                   >
-                    <IconoClonar size={19} />
+                    <IconoClonar size={18} />
                   </button>
                 </div>
               </div>
 
               {/* Descripción manual */}
               <div>
-                <label className="block text-sm font-medium texto-sec mb-1">Descripción manual</label>
+                <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>
+                  Descripción manual
+                </label>
                 <input
                   type="text"
                   value={descManual}
                   onChange={(e) => setDescManual(e.target.value)}
                   placeholder="Escribila o cloná la automática"
                   className="campo-c w-full"
-                  style={{ height: '3.4rem', fontSize: '1.02rem' }}
+                  style={{ height: ALTO, fontSize: '0.95rem' }}
                 />
               </div>
 
               {/* Quién retira */}
               <div>
-                <label className="block text-sm font-medium texto-sec mb-1">Quién retira</label>
+                <label className="block text-xs texto-sec mb-1" style={{ fontWeight: 700 }}>
+                  Quién retira
+                </label>
                 <Selector
                   valor={quienRetira}
                   opciones={opcionesPersonas}
                   placeholder="Quién retira"
-                  icono={<IconoUsuario size={19} />}
+                  icono={<IconoUsuario size={18} />}
                   onCambio={(v) => void cambiarQuienRetira(v)}
+                  alto={ALTO}
                 />
               </div>
 
-              <button
-                type="button"
-                className="btn-c btn-rojo w-full"
-                style={{ height: '3.6rem', fontSize: '1.1rem', fontWeight: 800, gap: '0.5rem' }}
-                onClick={() => void manejarGuardar()}
-                disabled={guardando}
-              >
-                <IconoGuardar size={20} />
-                {guardando ? 'GUARDANDO…' : 'GUARDAR RETIRO'}
+              <button type="button" className="btn-c w-full" style={{ height: ALTO, fontWeight: 800 }} onClick={agregarALaLista}>
+                + AGREGAR A LA LISTA
               </button>
             </div>
+
+            {/* ─── Lista de artículos a cargar ─── */}
+            {renglones.length > 0 && (
+              <div className="tarjeta-c p-2 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm" style={{ fontWeight: 800 }}>
+                    Artículos para cargar ({renglones.length})
+                  </span>
+                  <button type="button" className="btn-c" style={{ height: '2.2rem', padding: '0 0.6rem', fontSize: '0.75rem' }} onClick={() => setRenglones([])}>
+                    VACIAR
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  {renglones.map((r) => (
+                    <div key={r.clave} className="p-2 rounded-xl flex items-center gap-2" style={{ background: 'var(--tarjeta-suave)', border: '1px solid var(--borde)' }}>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate" style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 800, fontSize: '0.95rem' }}>
+                          {r.codigo}
+                        </div>
+                        <div className="truncate text-xs texto-sec">{r.descManual}</div>
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" className="btn-c" style={{ width: '2rem', height: '2rem', fontSize: '1rem' }} onClick={() => cambiarCantidadRenglon(r.clave, -1)}>
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          value={r.cantidad}
+                          onChange={(e) => ponerCantidadRenglon(r.clave, Number(e.target.value))}
+                          className="campo-c"
+                          style={{ width: '3rem', height: '2rem', textAlign: 'center', fontWeight: 800 }}
+                        />
+                        <button type="button" className="btn-c" style={{ width: '2rem', height: '2rem', fontSize: '1rem' }} onClick={() => cambiarCantidadRenglon(r.clave, 1)}>
+                          +
+                        </button>
+                        <button type="button" className="btn-c btn-rojo" style={{ width: '2rem', height: '2rem', fontSize: '0.9rem' }} onClick={() => quitarRenglon(r.clave)}>
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-c btn-rojo w-full"
+                  style={{ height: '3.4rem', fontSize: '1.05rem', fontWeight: 800, gap: '0.5rem' }}
+                  onClick={() => void guardarTodo()}
+                  disabled={guardando}
+                >
+                  <IconoGuardar size={20} />
+                  {guardando ? 'GUARDANDO…' : `GUARDAR ${renglones.length} ARTÍCULO(S)`}
+                </button>
+              </div>
+            )}
           </>
         )}
 
-        {/* ═══════════ PESTAÑA INGRESO ═══════════ */}
+        {/* ═══════════ PANTALLA DE INGRESOS (compras) ═══════════ */}
         {pestana === 'INGRESO' && verIngreso && (
           <>
-            <div className="tarjeta-c p-3 flex flex-col gap-3">
-              <div className="text-sm" style={{ fontWeight: 800, color: 'var(--texto)' }}>
+            <div className="tarjeta-c p-2 flex flex-col gap-2">
+              <div className="text-sm" style={{ fontWeight: 800 }}>
                 Pegar la lista de compras
               </div>
               <p className="text-xs texto-sec" style={{ fontWeight: 600 }}>
@@ -667,22 +760,21 @@ export default function Retiros({
                 onChange={(e) => setTextoPegado(e.target.value)}
                 placeholder={'40 90915-YZZD2\n3\t90981-13090\n1\t86300-71090'}
                 className="campo-c w-full"
-                style={{ height: '7rem', padding: '0.7rem', fontSize: '0.95rem', fontFamily: 'ui-monospace, Menlo, monospace', resize: 'vertical' }}
+                style={{ height: '5.5rem', padding: '0.6rem', fontSize: '0.9rem', fontFamily: 'ui-monospace, Menlo, monospace', resize: 'vertical' }}
               />
               <div className="flex gap-2">
-                <button type="button" className="btn-c flex-1" style={{ height: '3rem', fontSize: '0.9rem' }} onClick={() => void pegarDelPortapapeles()}>
+                <button type="button" className="btn-c flex-1" style={{ height: ALTO, fontSize: '0.85rem' }} onClick={() => void pegarDelPortapapeles()}>
                   PEGAR
                 </button>
-                <button type="button" className="btn-c btn-rojo flex-1" style={{ height: '3rem', fontSize: '0.9rem' }} onClick={() => void analizarPegado()} disabled={analizando}>
+                <button type="button" className="btn-c btn-rojo flex-1" style={{ height: ALTO, fontSize: '0.85rem' }} onClick={() => void analizarPegado()} disabled={analizando}>
                   {analizando ? 'REVISANDO…' : 'VER LA LISTA'}
                 </button>
               </div>
             </div>
 
-            {/* Vista previa */}
             {preview.length > 0 && (
-              <div className="tarjeta-c p-3 flex flex-col gap-2">
-                <div className="text-sm" style={{ fontWeight: 800, color: 'var(--texto)' }}>
+              <div className="tarjeta-c p-2 flex flex-col gap-2">
+                <div className="text-sm" style={{ fontWeight: 800 }}>
                   Revisá antes de guardar
                 </div>
                 <div className="overflow-x-auto">
@@ -693,7 +785,7 @@ export default function Retiros({
                         <th>CÓDIGO</th>
                         <th>DESCRIPCIÓN</th>
                         <th>CANT.</th>
-                        <th>HAY AHORA</th>
+                        <th>HAY</th>
                         <th>QUEDA</th>
                       </tr>
                     </thead>
@@ -704,10 +796,8 @@ export default function Retiros({
                             <input
                               type="checkbox"
                               checked={f.elegido}
-                              onChange={(e) =>
-                                setPreview((prev) => prev.map((p, idx) => (idx === i ? { ...p, elegido: e.target.checked } : p)))
-                              }
-                              style={{ width: '1.2rem', height: '1.2rem' }}
+                              onChange={(e) => setPreview((prev) => prev.map((p, idx) => (idx === i ? { ...p, elegido: e.target.checked } : p)))}
+                              style={{ width: '1.1rem', height: '1.1rem' }}
                             />
                           </td>
                           <td style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700, color: f.raro ? 'var(--rojo)' : 'var(--texto)' }}>
@@ -724,15 +814,14 @@ export default function Retiros({
                     </tbody>
                   </table>
                 </div>
-                <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.4rem', fontSize: '1.05rem', fontWeight: 800 }} onClick={() => void confirmarMasivo()}>
+                <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={() => void confirmarMasivo()}>
                   CONFIRMAR
                 </button>
               </div>
             )}
 
-            {/* Carga de a uno */}
-            <div className="tarjeta-c p-3 flex flex-col gap-2">
-              <div className="text-sm" style={{ fontWeight: 800, color: 'var(--texto)' }}>
+            <div className="tarjeta-c p-2 flex flex-col gap-2">
+              <div className="text-sm" style={{ fontWeight: 800 }}>
                 Agregar de a uno
               </div>
               <div className="relative">
@@ -742,11 +831,8 @@ export default function Retiros({
                   onChange={(e) => setTextoBusca(e.target.value)}
                   placeholder="Buscá por nombre o por código…"
                   className="campo-c w-full"
-                  style={{ height: '3.4rem', paddingLeft: '2.6rem', fontSize: '1.02rem' }}
+                  style={{ height: ALTO, paddingLeft: '2.4rem', fontSize: '0.95rem' }}
                 />
-                <span className="absolute texto-sec" style={{ left: '0.85rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-                  <IconoLupa size={20} />
-                </span>
               </div>
 
               {buscandoArticulos && <p className="text-xs texto-sec">Buscando…</p>}
@@ -759,9 +845,9 @@ export default function Retiros({
                       type="button"
                       onClick={() => void elegirArticulo(s.codigo, s.descripcion)}
                       className="btn-c w-full text-left"
-                      style={{ height: 'auto', padding: '0.6rem 0.8rem', display: 'block' }}
+                      style={{ height: 'auto', padding: '0.5rem 0.7rem', display: 'block' }}
                     >
-                      <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 800, fontSize: '0.95rem' }}>{s.codigo}</span>
+                      <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 800, fontSize: '0.9rem' }}>{s.codigo}</span>
                       <span className="block text-xs texto-sec truncate" style={{ fontWeight: 600 }}>
                         {s.descripcion ?? '(sin descripción)'}
                       </span>
@@ -776,17 +862,17 @@ export default function Retiros({
                     {articuloElegido.codigo} · {articuloElegido.descripcion ?? '(sin descripción)'}
                   </div>
                   <div className="flex items-center gap-2">
-                    <button type="button" className="btn-c" style={{ width: '3rem', height: '3.2rem', fontSize: '1.2rem' }} onClick={() => setCantidadIngreso((c) => Math.max(1, c - 1))}>
+                    <button type="button" className="btn-c" style={{ width: '2.6rem', height: '2.8rem', fontSize: '1.1rem' }} onClick={() => setCantidadIngreso((c) => Math.max(1, c - 1))}>
                       −
                     </button>
-                    <div className="campo-c flex-1 text-center" style={{ height: '3.2rem', lineHeight: '3.2rem', fontWeight: 800, fontSize: '1.2rem' }}>
+                    <div className="campo-c flex-1 text-center" style={{ height: '2.8rem', lineHeight: '2.8rem', fontWeight: 800, fontSize: '1.1rem' }}>
                       {cantidadIngreso}
                     </div>
-                    <button type="button" className="btn-c" style={{ width: '3rem', height: '3.2rem', fontSize: '1.2rem' }} onClick={() => setCantidadIngreso((c) => c + 1)}>
+                    <button type="button" className="btn-c" style={{ width: '2.6rem', height: '2.8rem', fontSize: '1.1rem' }} onClick={() => setCantidadIngreso((c) => c + 1)}>
                       +
                     </button>
                   </div>
-                  <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={() => void guardarIngresoUno()}>
+                  <button type="button" className="btn-c btn-rojo w-full" style={{ height: ALTO, fontWeight: 800 }} onClick={() => void guardarIngresoUno()}>
                     AGREGAR AL STOCK
                   </button>
                 </div>
@@ -805,9 +891,9 @@ export default function Retiros({
         )}
 
         {/* ─── Lista de movimientos ─── */}
-        <div className="tarjeta-c p-3">
+        <div className="tarjeta-c p-2">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm" style={{ fontWeight: 800, color: 'var(--texto)' }}>
+            <span className="text-sm" style={{ fontWeight: 800 }}>
               Últimos movimientos
             </span>
             <span className="text-xs texto-sec" style={{ fontWeight: 700 }}>
@@ -821,8 +907,7 @@ export default function Retiros({
           <div className="flex flex-col gap-2">
             {movimientos.map((m) => {
               const propio = SIN_TILDES(m.usuario) === SIN_TILDES(usuario);
-              const colorTipo =
-                m.tipo === 'SALIDA' ? 'var(--rojo)' : m.tipo === 'DEVOLUCION' ? 'var(--texto)' : '#0a7d32';
+              const colorTipo = m.tipo === 'SALIDA' ? 'var(--rojo)' : m.tipo === 'DEVOLUCION' ? 'var(--texto)' : '#0a7d32';
               return (
                 <div
                   key={m.id}
@@ -835,9 +920,7 @@ export default function Retiros({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span style={{ fontWeight: 800, fontSize: '0.72rem', color: colorTipo }}>
-                        {m.tipo}
-                      </span>
+                      <span style={{ fontWeight: 800, fontSize: '0.72rem', color: colorTipo }}>{m.tipo}</span>
                       <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 800, textDecoration: m.anulado ? 'line-through' : 'none' }}>
                         {m.codigo}
                       </span>
@@ -873,7 +956,7 @@ export default function Retiros({
           </div>
 
           {totalMov > movimientos.length && (
-            <button type="button" className="btn-c w-full mt-3" style={{ height: '3rem' }} onClick={() => void cargarMovimientos()}>
+            <button type="button" className="btn-c w-full mt-3" style={{ height: '2.8rem' }} onClick={() => void cargarMovimientos()}>
               Cargar más
             </button>
           )}
@@ -901,7 +984,7 @@ export default function Retiros({
       />
 
       {/* ─── Ventana FILTROS Y OTROS ─── */}
-      <VentanaFiltros abierto={filtrosAbierto} onCerrar={() => setFiltrosAbierto(false)} onElegir={elegirFavorito} />
+      <VentanaFiltros abierto={filtrosAbierto} onCerrar={() => setFiltrosAbierto(false)} onElegirVarios={agregarVarios} />
 
       {/* ─── Cartel de confirmación ─── */}
       {confirmar && (
@@ -914,16 +997,15 @@ export default function Retiros({
                   {confirmar.descripcion_manual ?? confirmar.codigo}
                 </div>
                 <div style={{ fontWeight: 700, color: 'var(--texto)' }}>
-                  {etiquetaTipo} {confirmar.cantidad} · quedan {confirmar.stock_despues}
+                  {etiquetaTipo} {confirmar.cantidad}
+                  {confirmar.stock_despues !== 0 ? ` · quedan ${confirmar.stock_despues}` : ''}
                 </div>
                 {confirmar.negativo && (
                   <div style={{ fontWeight: 700, color: 'var(--rojo)', fontSize: '0.9rem' }}>
                     Ojo: quedó en negativo. Revisá el conteo.
                   </div>
                 )}
-                {guardado?.id === confirmar.id && (
-                  <div style={{ color: '#0a7d32', fontWeight: 800, fontSize: '0.95rem' }}>GUARDADO ✔</div>
-                )}
+                <div style={{ color: '#0a7d32', fontWeight: 800, fontSize: '0.95rem' }}>GUARDADO ✔</div>
                 <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3.2rem', fontWeight: 800 }} onClick={() => setConfirmar(null)}>
                   LISTO
                 </button>

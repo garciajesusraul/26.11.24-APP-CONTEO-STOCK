@@ -118,6 +118,14 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+### Incidente del deploy (04/12/2026) — ARREGLADO
+
+- **Síntoma:** la app publicada en Cloudflare se quedó con la versión de la mañana del 02/12. Los cambios de la tarde (pantalla EGRESOS compacta, multi-selección de Filtros y otros, resumen de retiros, guardado sin internet, TOYAKO) estaban en GitHub pero NO en la nube.
+- **Causa:** el build de Cloudflare fallaba con `src/lib/retiros.ts: Cannot find module 'exceljs'`. El resumen de retiros hacía `await import('exceljs')`, pero ExcelJS **no es una dependencia del proyecto**: se carga por CDN en `index.html`. En la compu funcionaba porque una vez se instaló con `npm i exceljs --no-save` (que no toca el package.json), pero en la nube —que hace `npm clean-install`— ese paquete no existe.
+- **Arreglo:** usar la global `(window as any).ExcelJS` en vez de importar el paquete.
+- **Lección para no repetirlo:** si algo compila en la compu pero no en la nube, revisar **Actions de GitHub** antes de seguir. Y los módulos que use la app tienen que estar en `package.json` (o salir de la global del CDN).
+- **Verificado (04/12/2026):** la nube sirve `index-DVZpd3hf.js` y tiene EGRESOS, multi-selección de filtros, resumen de retiros, guardado sin internet y TOYAKO.
+
 02/12/2026 · RAUL26 — **RETIROS-INGRESOS: pantalla nueva, cierre de conteo, permisos y Excel con 3 hojas.** Todo armado y probado en local (verificado en el navegador). El plan completo quedó en `C:\Users\Usuario\.opencode\plan\26.11-CONTEO-PLAN-RETIROS-INGRESOS.md`.
 
 Lo que se armó:

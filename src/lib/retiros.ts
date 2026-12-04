@@ -502,7 +502,9 @@ export async function resumenRetiros(desde: string, hasta: string): Promise<Resu
 
 /** Baja el resumen en un Excel de una hoja. */
 export async function excelResumenRetiros(r: ResumenRetiros): Promise<Blob> {
-  const ExcelJS = (await import('exceljs')).default;
+  // ExcelJS se carga por CDN en index.html, no como paquete
+  const ExcelJS = (window as any).ExcelJS;
+  if (!ExcelJS) throw new Error('No se pudo cargar el generador de Excel');
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Resumen');
 

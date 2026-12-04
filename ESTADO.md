@@ -118,6 +118,12 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+04/12/2026 · RAUL26 — **Plan de la variante "en vivo" + arreglo de la pantalla de entrada.**
+
+- **Plan guardado y pusheado:** `PLAN-VARIANTE.md` (commit `1ca9b27`). Es la variante para Victoria y Victoria 2: pantalla grande de PC con CARGA EN VIVO y ARTÍCULOS SUMADOS, LÍNEA 1/2 en lugar de I/C/D, grilla A–F / 0–15, misma base de Supabase y carpeta/repo nuevos (`26.12.04 App Conteo Stock (en vivo)`). El plan completo también está en `C:\Users\Usuario\.opencode\plan\PLAN-VARIANTE-EN-VIVO.md`.
+- **Contraseña arreglada (commit `1b0ba3f`):** en la PC el cuadro de la contraseña no agarraba el foco y no se podía escribir. Ahora el cuadro se enfoca solo al abrir, se puede tocar en cualquier lado para escribir y abajo hay un **teclado numérico en pantalla** (1-9, 0, BORRAR, ⌫) para poner la clave con el mouse. La pantalla se puede desplazar para que el teclado del celular no la tape. Verificado en la nube: `index-BDDpR9QP.js` tiene el teclado y el autoFocus.
+- **Pendiente:** probar la contraseña en la PC y en el celular (Raúl/1123 y usuario común/2026). Después arranca la Fase 1 del plan (clonar a la carpeta nueva cuando el usuario pase la URL del repo nuevo).
+
 ### Incidente del deploy (04/12/2026) — ARREGLADO
 
 - **Síntoma:** la app publicada en Cloudflare se quedó con la versión de la mañana del 02/12. Los cambios de la tarde (pantalla EGRESOS compacta, multi-selección de Filtros y otros, resumen de retiros, guardado sin internet, TOYAKO) estaban en GitHub pero NO en la nube.
